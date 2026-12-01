@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "@/hooks/useI18n";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -20,8 +22,9 @@ export function NewProject({
   onClose: () => void;
   onImage: () => void;
 }) {
+  const { tr } = useI18n();
   const [size, setSize] = useState(29),
-    [name, setName] = useState("Untitled creation");
+    [name, setName] = useState(() => tr("Untitled creation"));
   const router = useRouter();
   const start = (mode: "blank" | "daily" | "random") => {
     const day = Math.floor(Date.now() / 86400000);
@@ -34,7 +37,8 @@ export function NewProject({
               : Math.floor(Math.random() * PRESETS.length)
           ];
     const p = createProject(size, preset, mode === "daily");
-    if (mode === "blank") p.name = name.trim() || p.name;
+    p.name =
+      mode === "blank" ? name.trim() || tr("Untitled creation") : tr(p.name);
     useEditor.getState().load(p);
     try {
       saveProject(p);
@@ -43,24 +47,24 @@ export function NewProject({
     router.push(`/create/${p.id}`);
   };
   return (
-    <Modal title="What will you make today?" onClose={onClose} wide>
+    <Modal title={tr("What will you make today?")} onClose={onClose} wide>
       <p className="modal-description">
-        There’s no right way to play. Just pick a place to start.
+        {tr("There’s no right way to play. Just pick a place to start.")}
       </p>
       <div className="new-project-grid">
         <div className="blank-project">
           <Grid2X2 size={28} />
-          <h3>A little blank canvas</h3>
-          <p>Something entirely yours, one bead at a time.</p>
+          <h3>{tr("A little blank canvas")}</h3>
+          <p>{tr("Something entirely yours, one bead at a time.")}</p>
           <label>
-            Project name
+            {tr("Project name")}
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={80}
             />
           </label>
-          <label>Choose your board</label>
+          <label>{tr("Choose your board")}</label>
           <div className="size-options">
             {[16, 24, 29, 32, 48].map((s) => (
               <button
@@ -73,39 +77,40 @@ export function NewProject({
             ))}
           </div>
           <button className="primary full" onClick={() => start("blank")}>
-            Start creating <ArrowRight size={17} />
+            {tr("Start creating ")}
+            <ArrowRight size={17} />
           </button>
         </div>
         <div className="other-modes">
           <button onClick={() => router.push("/presets")}>
             <Shapes />
             <span>
-              <strong>Start with a template</strong>
-              <small>A little inspiration goes a long way.</small>
+              <strong>{tr("Start with a template")}</strong>
+              <small>{tr("A little inspiration goes a long way.")}</small>
             </span>
             <ArrowRight size={17} />
           </button>
           <button onClick={onImage}>
             <ImagePlus />
             <span>
-              <strong>Image to beads</strong>
-              <small>Turn your own picture into a pattern.</small>
+              <strong>{tr("Image to beads")}</strong>
+              <small>{tr("Turn your own picture into a pattern.")}</small>
             </span>
             <ArrowRight size={17} />
           </button>
           <button onClick={() => start("daily")}>
             <Sun />
             <span>
-              <strong>Today’s tiny challenge</strong>
-              <small>Slow down. Follow a pattern.</small>
+              <strong>{tr("Today’s tiny challenge")}</strong>
+              <small>{tr("Slow down. Follow a pattern.")}</small>
             </span>
             <ArrowRight size={17} />
           </button>
           <button onClick={() => start("random")}>
             <Shuffle />
             <span>
-              <strong>Surprise me</strong>
-              <small>Let a little serendipity in.</small>
+              <strong>{tr("Surprise me")}</strong>
+              <small>{tr("Let a little serendipity in.")}</small>
             </span>
             <ArrowRight size={17} />
           </button>

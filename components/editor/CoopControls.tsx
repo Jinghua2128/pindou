@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "@/hooks/useI18n";
+
 /* eslint-disable react-hooks/set-state-in-effect -- Hydrate room entry from this tab's session storage. */
 import { newId } from "@/lib/id";
 import { useEffect, useState } from "react";
@@ -23,6 +25,7 @@ function recall(key: string) {
   }
 }
 export function CoopControls({ roomId }: { roomId?: string }) {
+  const { tr } = useI18n();
   const router = useRouter();
   const [dialog, setDialog] = useState<
     "create" | "invite" | "join" | "enter" | null
@@ -144,21 +147,29 @@ export function CoopControls({ roomId }: { roomId?: string }) {
           aria-haspopup="dialog"
         >
           <Users size={17} />
-          <span>Better with a little company</span>
+          <span>{tr("Better with a little company")}</span>
         </button>
       ) : (
         <div className="coop-bar">
           <div className="coop-description">
             <Users size={19} />
             <div>
-              <strong>Our little table</strong>
-              <span>{joined ? status : "Choose your name to join"}</span>
+              <strong>{tr("Our little table")}</strong>
+              <span>
+                {joined ? tr(status) : tr("Choose your name to join")}
+              </span>
             </div>
           </div>
           {joined && (
-            <div className="room-presence" aria-label="People at the table">
+            <div
+              className="room-presence"
+              aria-label={tr("People at the table")}
+            >
               <i className={connected ? "online" : ""} />
-              <span>{peers.length + 1} at the table</span>
+              <span>
+                {peers.length + 1}
+                {tr(" at the table")}
+              </span>
               {peers.slice(0, 3).map((p) => (
                 <span className="peer-avatar" key={p.id} title={p.name}>
                   {p.name.slice(0, 1).toUpperCase()}
@@ -171,14 +182,14 @@ export function CoopControls({ roomId }: { roomId?: string }) {
             onClick={() => show(joined ? "invite" : "enter")}
           >
             <Users size={16} />
-            {joined ? "Invite friend" : "Join table"}
+            {joined ? tr("Invite friend") : tr("Join table")}
           </button>
           {joined && <CallPanel roomId={roomId} connected={connected} />}
           {roomId && (
             <button
               className="icon-button"
-              title="Leave with your own copy"
-              aria-label="Leave with your own copy"
+              title={tr("Leave with your own copy")}
+              aria-label={tr("Leave with your own copy")}
               onClick={leave}
             >
               <LogOut size={17} />
@@ -190,12 +201,12 @@ export function CoopControls({ roomId }: { roomId?: string }) {
         <Modal
           title={
             dialog === "create"
-              ? "A little table for two. Or more."
+              ? tr("A little table for two. Or more.")
               : dialog === "join"
-                ? "Join your friend’s table."
+                ? tr("Join your friend’s table.")
                 : dialog === "enter"
-                  ? "Your chair is waiting."
-                  : "Pull up a chair."
+                  ? tr("Your chair is waiting.")
+                  : tr("Pull up a chair.")
           }
           onClose={() => setDialog(null)}
         >
@@ -208,21 +219,30 @@ export function CoopControls({ roomId }: { roomId?: string }) {
             <p>
               {dialog === "enter"
                 ? checking
-                  ? "Finding your friend’s table…"
+                  ? tr("Finding your friend’s table…")
                   : roomName
-                    ? `You’re joining ${roomName}. Pick a name and start making together.`
-                    : "This invitation is unavailable."
+                    ? tr(
+                        "You’re joining {0}. Pick a name and start making together.",
+                        { 0: roomName },
+                      )
+                    : tr("This invitation is unavailable.")
                 : dialog === "invite"
-                  ? "Send this link to a friend. They choose a name and join—no account needed."
-                  : "Build together in real time. Move each other’s beads, shuffle the boxes, and spill a little color."}
+                  ? tr(
+                      "Send this link to a friend. They choose a name and join—no account needed.",
+                    )
+                  : tr(
+                      "Build together in real time. Move each other’s beads, shuffle the boxes, and spill a little color.",
+                    )}
             </p>
             {dialog !== "join" && (
               <label>
-                {dialog === "invite" ? "Your name at the table" : "Your name"}
+                {dialog === "invite"
+                  ? tr("Your name at the table")
+                  : tr("Your name")}
                 <input
                   autoFocus
                   maxLength={24}
-                  placeholder="Little maker"
+                  placeholder={tr("Little maker")}
                   value={name}
                   onChange={(e) => {
                     setName(e.target.value);
@@ -238,12 +258,12 @@ export function CoopControls({ roomId }: { roomId?: string }) {
             {dialog === "create" && (
               <button className="primary" disabled={busy} onClick={create}>
                 <Radio size={17} />
-                {busy ? "Setting the table…" : "Open shared table"}
+                {busy ? tr("Setting the table…") : tr("Open shared table")}
               </button>
             )}
             {dialog === "create" && (
               <button className="secondary" onClick={() => show("join")}>
-                Join a friend
+                {tr("Join a friend")}
               </button>
             )}
             {dialog === "enter" && (
@@ -252,17 +272,17 @@ export function CoopControls({ roomId }: { roomId?: string }) {
                 disabled={checking || !roomName || !!error}
                 onClick={() => enter(roomId!)}
               >
-                Join table
+                {tr("Join table")}
               </button>
             )}
             {(dialog === "invite" || dialog === "join") && (
               <label>
-                Invitation link
+                {tr("Invitation link")}
                 <input
-                  aria-label="Invitation link"
+                  aria-label={tr("Invitation link")}
                   readOnly={dialog === "invite"}
                   value={invite}
-                  placeholder="Paste your friend’s invitation here"
+                  placeholder={tr("Paste your friend’s invitation here")}
                   onChange={(e) => setInvite(e.target.value)}
                   onFocus={(e) => {
                     if (dialog === "invite") e.currentTarget.select();
@@ -273,7 +293,7 @@ export function CoopControls({ roomId }: { roomId?: string }) {
             {dialog === "invite" && (
               <button className="primary" onClick={copy}>
                 {copied ? <Check size={17} /> : <Copy size={17} />}{" "}
-                {copied ? "Link copied" : "Copy invitation"}
+                {copied ? tr("Link copied") : tr("Copy invitation")}
               </button>
             )}
             {dialog === "join" && (
@@ -291,18 +311,17 @@ export function CoopControls({ roomId }: { roomId?: string }) {
                   router.push(path);
                 }}
               >
-                Find table
+                {tr("Find table")}
               </button>
             )}
             <small>
-              Anyone with the link can edit. On a local server, friends need the
-              same Wi-Fi and this computer must stay running. Internet play
-              needs a publicly hosted server. Rooms close after a server restart
-              or 12 hours of inactivity; a copy also saves on each device.
+              {tr(
+                "Anyone with the link can edit. On a local server, friends need the same Wi-Fi and this computer must stay running. Internet play needs a publicly hosted server. Rooms close after a server restart or 12 hours of inactivity; a copy also saves on each device.",
+              )}
             </small>
             {error && (
               <p role="alert" className="error-copy">
-                {error}
+                {tr(error)}
               </p>
             )}
           </div>

@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/hooks/useI18n";
 import {
   useEffect,
   useLayoutEffect,
@@ -48,6 +49,7 @@ function take(
   });
 }
 function Tray({ toy, geometry, width, height }: ToyProps) {
+  const { tr } = useI18n();
   const at = toyPosition(toy, width, height),
     { span, depth, back } = tableLayout(width, height);
   const w = span * 0.235,
@@ -94,7 +96,7 @@ function Tray({ toy, geometry, width, height }: ToyProps) {
       invalidate();
   });
   const fused = useEditor((s) => s.fused || s.fusing);
-  const name = COLOR_MAP[toy.color].name;
+  const name = tr(COLOR_MAP[toy.color].name);
   useLayoutEffect(() => {
     if (!beads.current) return;
     const obj = new THREE.Object3D();
@@ -283,8 +285,8 @@ function Tray({ toy, geometry, width, height }: ToyProps) {
         >
           <button
             className="tray-take"
-            title={`Take ${name} bead`}
-            aria-label={`Take ${name} bead`}
+            title={tr("Take {0} bead", { 0: name })}
+            aria-label={tr("Take {0} bead", { 0: name })}
             disabled={fused}
             onPointerDown={(e) => take(toy, e)}
             onClick={(e) => {
@@ -293,8 +295,10 @@ function Tray({ toy, geometry, width, height }: ToyProps) {
           />
           <div className="tray-tools">
             <button
-              aria-label={`Move ${name} box`}
-              title={`Drag ${name} box. A fast swing spills beads.`}
+              aria-label={tr("Move {0} box", { 0: name })}
+              title={tr("Drag {0} box. A fast swing spills beads.", {
+                0: name,
+              })}
               onPointerDown={(e) => start(e.nativeEvent)}
               onKeyDown={(e) => {
                 const dx =
@@ -322,6 +326,7 @@ function LooseBead({
   geometry,
   tray,
 }: ToyProps & { tray?: Toy }) {
+  const { tr } = useI18n();
   const dest = toyPosition(toy, width, height),
     origin = toy.origin
       ? toyPosition({ ...toy, ...toy.origin }, width, height)
@@ -336,7 +341,7 @@ function LooseBead({
       s.held?.looseId === toy.id || s.peers.some((p) => p.looseId === toy.id),
   );
   const fused = useEditor((s) => s.fusing || s.fused);
-  const name = COLOR_MAP[toy.color].name;
+  const name = tr(COLOR_MAP[toy.color].name);
   useFrame((_, delta) => {
     if (!group.current) return;
     elapsed.current += Math.min(0.05, delta);
@@ -368,8 +373,8 @@ function LooseBead({
         <button
           className="loose-bead"
           hidden={held}
-          title={`Pick up spilled ${name} bead`}
-          aria-label={`Pick up spilled ${name} bead`}
+          title={tr("Pick up spilled {0} bead", { 0: name })}
+          aria-label={tr("Pick up spilled {0} bead", { 0: name })}
           disabled={held || fused}
           onPointerDown={(e) => take(toy, e)}
           onClick={(e) => {

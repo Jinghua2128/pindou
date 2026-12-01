@@ -1,9 +1,12 @@
 "use client";
+import { useI18n } from "@/hooks/useI18n";
+
 /* eslint-disable react-hooks/set-state-in-effect -- Hydrate account and return link from external browser storage. */
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { authClient, authHeaders } from "@/lib/auth-client";
 import { invitationPath } from "@/lib/invitations";
+import { LanguageSwitch } from "@/components/ui/LanguageSwitch";
 type Status = {
   configured: boolean;
   active: boolean;
@@ -13,6 +16,7 @@ type Status = {
   pricing?: { amount: number; currency: string };
 };
 export default function PlusPage() {
+  const { tr, locale } = useI18n();
   const [status, setStatus] = useState<Status | null>(null),
     [email, setEmail] = useState(""),
     [code, setCode] = useState(""),
@@ -115,47 +119,60 @@ export default function PlusPage() {
   }
   return (
     <main className="plus-page">
+      <LanguageSwitch />
       <Link href={back} className="secondary">
-        ← Back to the table
+        {tr("← Back to the table")}
       </Link>
       <section className="plus-card">
         <span className="eyebrow">PINDOU PLUS</span>
         <h1>
-          A little company.
-          <br />A little closer.
+          {tr("A little company.")}
+          <br />
+          {tr("A little closer.")}
         </h1>
         <p>
-          Host a voice or video call while you make. Your friends join free.
+          {tr(
+            "Host a voice or video call while you make. Your friends join free.",
+          )}
         </p>
         <ul>
-          <li>Up to 4 people, including you</li>
-          <li>5 hosted sessions each calendar month (UTC)</li>
-          <li>Up to 30 minutes per session, starting when the host opens it</li>
-          <li>Private invitations, with microphone and camera off at entry</li>
+          <li>{tr("Up to 4 people, including you")}</li>
+          <li>{tr("5 hosted sessions each calendar month (UTC)")}</li>
+          <li>
+            {tr(
+              "Up to 30 minutes per session, starting when the host opens it",
+            )}
+          </li>
+          <li>
+            {tr("Private invitations, with microphone and camera off at entry")}
+          </li>
         </ul>
         <p>
-          Free co-op includes all shared bead and box play. Plus adds calls.
+          {tr(
+            "Free co-op includes all shared bead and box play. Plus adds calls.",
+          )}
         </p>
         {status?.pricing && (
           <p className="plus-price">
-            {new Intl.NumberFormat(undefined, {
+            {new Intl.NumberFormat(locale === "zh-CN" ? "zh-SG" : "en-SG", {
               style: "currency",
               currency: status.pricing.currency,
             }).format(status.pricing.amount / 100)}{" "}
-            <small>/ month · renews until canceled</small>
+            <small>{tr("/ month · renews until canceled")}</small>
           </p>
         )}
         {status?.testMode && (
           <p className="call-note">
-            Test payments only — use a Stripe test card.
+            {tr("Test payments only — use a Stripe test card.")}
           </p>
         )}
         {!status ? (
-          <p>Checking availability…</p>
+          <p>{tr("Checking availability…")}</p>
         ) : !status.configured ? (
           <p className="call-note">
-            Subscriptions and calls aren’t enabled on this studio yet. There’s
-            nothing to buy right now.
+            {tr(
+              "Subscriptions and calls aren’t enabled on this studio yet. There’s nothing to buy right now.",
+            )}
           </p>
         ) : !status.email ? (
           <form
@@ -165,7 +182,7 @@ export default function PlusPage() {
             }}
           >
             <label>
-              Email
+              {tr("Email")}
               <input
                 type="email"
                 required
@@ -177,7 +194,7 @@ export default function PlusPage() {
             </label>
             {sent && (
               <label>
-                Email verification code
+                {tr("Email verification code")}
                 <input
                   required
                   autoComplete="one-time-code"
@@ -189,10 +206,10 @@ export default function PlusPage() {
             )}
             <button className="primary" disabled={busy}>
               {busy
-                ? "Please wait…"
+                ? tr("Please wait…")
                 : sent
-                  ? "Verify code"
-                  : "Email me a sign-in code"}
+                  ? tr("Verify code")
+                  : tr("Email me a sign-in code")}
             </button>
             {sent && (
               <button
@@ -203,21 +220,26 @@ export default function PlusPage() {
                   setCode("");
                 }}
               >
-                Use another email / resend
+                {tr("Use another email / resend")}
               </button>
             )}
           </form>
         ) : (
           <>
-            <p>Signed in as {status.email}</p>
+            <p>
+              {tr("Signed in as ")}
+              {status.email}
+            </p>
             {status.active ? (
               <p className="call-note">
-                Plus is active. {status.remaining} hosted sessions remain this
-                month.
+                {tr(
+                  "Plus is active. {count} hosted sessions remain this month.",
+                  { count: status.remaining ?? 0 },
+                )}
               </p>
             ) : confirming ? (
               <p className="call-note" role="status">
-                Confirming your subscription…
+                {tr("Confirming your subscription…")}
               </p>
             ) : (
               <button
@@ -225,7 +247,7 @@ export default function PlusPage() {
                 disabled={busy}
                 onClick={() => billing("checkout")}
               >
-                Subscribe with Stripe
+                {tr("Subscribe with Stripe")}
               </button>
             )}
             <div className="call-actions">
@@ -234,7 +256,7 @@ export default function PlusPage() {
                 disabled={busy}
                 onClick={() => billing("portal")}
               >
-                Manage subscription
+                {tr("Manage subscription")}
               </button>
               <button
                 className="secondary"
@@ -242,7 +264,7 @@ export default function PlusPage() {
                   void authClient().auth.signOut().then(refresh);
                 }}
               >
-                Sign out
+                {tr("Sign out")}
               </button>
             </div>
           </>
@@ -255,18 +277,18 @@ export default function PlusPage() {
               void refresh();
             }}
           >
-            Refresh subscription status
+            {tr("Refresh subscription status")}
           </button>
         )}
         {error && (
           <p role="alert" className="error-copy">
-            {error}
+            {tr(error)}
           </p>
         )}
         <small>
-          Rejoining an active session uses the same allowance. Closing your call
-          window leaves the call; its 30-minute timer keeps running. No
-          recording is provided.
+          {tr(
+            "Rejoining an active session uses the same allowance. Closing your call window leaves the call; its 30-minute timer keeps running. No recording is provided.",
+          )}
         </small>
       </section>
     </main>

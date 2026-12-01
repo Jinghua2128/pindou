@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "@/hooks/useI18n";
+
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { PackagePlus, RotateCcw, X } from "lucide-react";
 import { usePlay } from "@/stores/play";
@@ -8,6 +10,7 @@ import { MAX_BOXES } from "@/lib/co-op";
 import { COLORS, COLOR_MAP } from "@/lib/colors";
 
 export function PlayTable({ shared }: { shared: boolean }) {
+  const { tr } = useI18n();
   const held = usePlay((s) => s.held),
     notice = usePlay((s) => s.notice),
     placement = useEditor((s) => s.placement);
@@ -45,12 +48,12 @@ export function PlayTable({ shared }: { shared: boolean }) {
     };
   }, []);
   return (
-    <div className="table-controls" aria-label="Craft table controls">
+    <div className="table-controls" aria-label={tr("Craft table controls")}>
       {!shared && (
         <div
           className="placement-switch"
           role="group"
-          aria-label="Bead placement"
+          aria-label={tr("Bead placement")}
         >
           {(["classic", "interactive"] as const).map((method) => (
             <button
@@ -65,7 +68,7 @@ export function PlayTable({ shared }: { shared: boolean }) {
                 } catch {}
               }}
             >
-              {method === "classic" ? "Classic" : "Interactive"}
+              {method === "classic" ? tr("Classic") : tr("Interactive")}
             </button>
           ))}
         </div>
@@ -77,20 +80,21 @@ export function PlayTable({ shared }: { shared: boolean }) {
               className="physical-bead"
               style={{ "--bead": COLOR_MAP[held.color].hex } as CSSProperties}
             />
-            Holding {COLOR_MAP[held.color].name}
+            {tr("Holding ")}
+            {COLOR_MAP[held.color].name}
             <button
-              aria-label="Put bead back"
-              title="Put bead back"
+              aria-label={tr("Put bead back")}
+              title={tr("Put bead back")}
               onClick={() => usePlay.setState({ held: null })}
             >
               <X size={15} />
             </button>
           </>
         ) : (
-          notice ||
+          tr(notice) ||
           (placement === "interactive"
-            ? "Take a bead from a box, then tap a peg."
-            : "Click or drag to paint.")
+            ? tr("Take a bead from a box, then tap a peg.")
+            : tr("Click or drag to paint."))
         )}
       </div>
       <div className="box-actions">
@@ -104,38 +108,42 @@ export function PlayTable({ shared }: { shared: boolean }) {
           }}
         >
           <PackagePlus size={16} />
-          <span>Add box</span>
+          <span>{tr("Add box")}</span>
         </button>
         <button
           className="tidy-table"
-          title="Tidy table"
-          aria-label="Tidy table"
+          title={tr("Tidy table")}
+          aria-label={tr("Tidy table")}
           onClick={() => usePlay.getState().tidy()}
         >
           <RotateCcw size={15} />
-          <span>Tidy</span>
+          <span>{tr("Tidy")}</span>
         </button>
       </div>
       {boxesOpen && (
-        <Modal title="Bead boxes" onClose={() => setBoxesOpen(false)}>
+        <Modal title={tr("Bead boxes")} onClose={() => setBoxesOpen(false)}>
           <div className="box-inventory">
             <div className="box-inventory-heading">
-              <h3>On the table</h3>
+              <h3>{tr("On the table")}</h3>
               <span>
                 {boxes.length} / {MAX_BOXES}
               </span>
             </div>
             <p>
-              Drag a box by its rim or grip. Swing it quickly to spill beads.
+              {tr(
+                "Drag a box by its rim or grip. Swing it quickly to spill beads.",
+              )}
             </p>
             <div className="box-chips">
               {boxes.map((t) => (
                 <span key={t.id} className="box-chip">
                   <i style={{ background: COLOR_MAP[t.color].hex }} />
-                  {COLOR_MAP[t.color].name}
+                  {tr(COLOR_MAP[t.color].name)}
                   {t.side && (
                     <button
-                      aria-label={`Put away ${COLOR_MAP[t.color].name} box`}
+                      aria-label={tr("Put away {0} box", {
+                        0: tr(COLOR_MAP[t.color].name),
+                      })}
                       onClick={() => {
                         usePlay.getState().putAway(t.id);
                         setBoxError("");
@@ -149,13 +157,13 @@ export function PlayTable({ shared }: { shared: boolean }) {
             </div>
             {boxes.length < MAX_BOXES ? (
               <>
-                <h3>Add a color</h3>
+                <h3>{tr("Add a color")}</h3>
                 <div className="box-colors">
                   {COLORS.map((c) => (
                     <button
                       key={c.id}
-                      aria-label={`Add ${c.name} box`}
-                      title={c.name}
+                      aria-label={tr("Add {0} box", { 0: tr(c.name) })}
+                      title={tr(c.name)}
                       onClick={() => {
                         if (usePlay.getState().addBox(c.id))
                           setBoxesOpen(false);
@@ -174,9 +182,9 @@ export function PlayTable({ shared }: { shared: boolean }) {
                 </div>
               </>
             ) : (
-              <p>Put away an extra box to add another color.</p>
+              <p>{tr("Put away an extra box to add another color.")}</p>
             )}
-            {boxError && <p role="alert">{boxError}</p>}
+            {boxError && <p role="alert">{tr(boxError)}</p>}
           </div>
         </Modal>
       )}

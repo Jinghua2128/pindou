@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "@/hooks/useI18n";
+
 import {
   Pencil,
   Grab,
@@ -32,21 +34,22 @@ const tools: {
   { id: "hand", label: "Pan / orbit", shortcut: "H", icon: Hand },
 ];
 export function Toolbar({ onClear }: { onClear: () => void }) {
+  const { tr } = useI18n();
   const physical = useEditor((s) => s.placement === "interactive");
   const tool = useEditor((s) => s.tool),
     setTool = useEditor((s) => s.setTool),
     mirror = useEditor((s) => s.mirror),
     fused = useEditor((s) => s.fused);
   return (
-    <div className="tool-rail" aria-label="Drawing tools">
+    <div className="tool-rail" aria-label={tr("Drawing tools")}>
       {tools
         .filter((t) => !physical || interactiveTools.has(t.id))
         .map(({ id, label, shortcut, icon: Icon }) => (
           <button
             key={id}
             className={`tool-button ${tool === id ? "selected" : ""}`}
-            title={`${label} (${shortcut})`}
-            aria-label={`${label} (${shortcut})`}
+            title={`${tr(label)} (${shortcut})`}
+            aria-label={`${tr(label)} (${shortcut})`}
             aria-pressed={tool === id}
             disabled={fused && id !== "hand"}
             onClick={(e) => {
@@ -55,15 +58,15 @@ export function Toolbar({ onClear }: { onClear: () => void }) {
             }}
           >
             <Icon size={21} />
-            <span>{label === "Pan / orbit" ? "Move" : label}</span>
+            <span>{label === "Pan / orbit" ? tr("Move") : tr(label)}</span>
           </button>
         ))}
       <span className="tool-divider" />
       {!physical && (
         <button
           className={`tool-button ${mirror ? "selected" : ""}`}
-          title="Mirror (M)"
-          aria-label="Mirror (M)"
+          title={tr("Mirror (M)")}
+          aria-label={tr("Mirror (M)")}
           aria-pressed={mirror}
           onClick={(e) => {
             useEditor.setState({ mirror: !mirror });
@@ -71,13 +74,13 @@ export function Toolbar({ onClear }: { onClear: () => void }) {
           }}
         >
           <FlipHorizontal2 size={21} />
-          <span>Mirror</span>
+          <span>{tr("Mirror")}</span>
         </button>
       )}
       <button
         className="tool-button clear-tool"
-        title="Clear board"
-        aria-label="Clear board"
+        title={tr("Clear board")}
+        aria-label={tr("Clear board")}
         onClick={onClear}
       >
         <Trash2 size={18} />

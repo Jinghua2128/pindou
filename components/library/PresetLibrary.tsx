@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "@/hooks/useI18n";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,6 +9,7 @@ import { Header } from "@/components/ui/Header";
 import { BeadArt } from "@/components/ui/BeadArt";
 import { PRESETS, createProject, type Preset } from "@/lib/presets";
 import { Modal } from "@/components/ui/Modal";
+import { translate } from "@/lib/i18n";
 import { COLOR_MAP } from "@/lib/colors";
 import { readProjects, saveProject } from "@/lib/storage";
 import { useEditor } from "@/stores/editor";
@@ -16,17 +19,26 @@ const keywords = new Map(
     p.id,
     [
       p.name,
+      translate("zh-CN", p.name),
       p.description,
+      translate("zh-CN", p.description),
       p.category,
+      translate("zh-CN", p.category),
       p.difficulty,
+      translate("zh-CN", p.difficulty),
       "PinDou Studio",
-      ...new Set(p.cells.flatMap((c) => (c ? [COLOR_MAP[c].name] : []))),
+      ...new Set(
+        p.cells.flatMap((c) =>
+          c ? [COLOR_MAP[c].name, translate("zh-CN", COLOR_MAP[c].name)] : [],
+        ),
+      ),
     ]
       .join(" ")
       .toLowerCase(),
   ]),
 );
 export function PresetLibrary() {
+  const { tr } = useI18n();
   const router = useRouter(),
     [category, setCategory] = useState("All"),
     [search, setSearch] = useState(""),
@@ -82,7 +94,10 @@ export function PresetLibrary() {
   }
   const query = search.trim().toLowerCase();
   const words = query.split(/\s+/);
-  const exact = PRESETS.find((p) => p.name.toLowerCase() === query);
+  const exact = PRESETS.find(
+    (p) =>
+      p.name.toLowerCase() === query || translate("zh-CN", p.name) === query,
+  );
   const presets = PRESETS.filter(
     (p) =>
       (category === "All" || p.category === category) &&
@@ -101,6 +116,7 @@ export function PresetLibrary() {
   );
   function open(p: Preset, game = false) {
     const project = createProject(p.size, p, game);
+    project.name = tr(p.name);
     try {
       saveProject(project);
       useEditor.getState().load(project);
@@ -118,12 +134,14 @@ export function PresetLibrary() {
         <div className="library-heading">
           <div>
             <h1>
-              A little inspiration.
-              <br />A whole lot of possibility.
+              {tr("A little inspiration.")}
+              <br />
+              {tr("A whole lot of possibility.")}
             </h1>
             <p>
-              Original patterns for happy little making sessions. Pick one and
-              make it yours.
+              {tr(
+                "Original patterns for happy little making sessions. Pick one and make it yours.",
+              )}
             </p>
           </div>
           <button
@@ -133,10 +151,10 @@ export function PresetLibrary() {
             }
           >
             <Shuffle size={17} />
-            Surprise me
+            {tr("Surprise me")}
           </button>
         </div>
-        <div className="library-filters" aria-label="Template categories">
+        <div className="library-filters" aria-label={tr("Template categories")}>
           {categories.map((c) => (
             <button
               key={c}
@@ -144,7 +162,7 @@ export function PresetLibrary() {
               onClick={() => setCategory(c)}
               aria-pressed={category === c}
             >
-              {c}
+              {tr(c)}
             </button>
           ))}
           <button
@@ -152,22 +170,24 @@ export function PresetLibrary() {
             aria-pressed={savedOnly}
             onClick={() => setSavedOnly(!savedOnly)}
           >
-            Saved ({saved.length})
+            {tr("Saved ({count})", { count: saved.length })}
           </button>
           <select
-            aria-label="Sort templates"
+            aria-label={tr("Sort templates")}
             value={sort}
             onChange={(e) => setSort(e.target.value)}
           >
-            <option value="featured">PinDou picks</option>
-            <option value="most">Most made on this device</option>
-            <option value="recent">Recently edited on this device</option>
+            <option value="featured">{tr("PinDou picks")}</option>
+            <option value="most">{tr("Most made on this device")}</option>
+            <option value="recent">
+              {tr("Recently edited on this device")}
+            </option>
           </select>
           <label className="library-search">
             <Search size={16} />
             <input
-              aria-label="Search templates"
-              placeholder="Find a little something…"
+              aria-label={tr("Search templates")}
+              placeholder={tr("Find a little something…")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -175,7 +195,7 @@ export function PresetLibrary() {
         </div>
         {error ? (
           <p className="error-copy" role="alert">
-            {error}
+            {tr(error)}
           </p>
         ) : null}
         <div className="preset-grid">
@@ -187,19 +207,19 @@ export function PresetLibrary() {
               >
                 <button
                   className="preview-template"
-                  aria-label={`Preview ${p.name}`}
+                  aria-label={tr("Preview {0}", { 0: tr(p.name) })}
                   onClick={() => setPreview(p)}
                 >
-                  <BeadArt cells={p.cells} width={p.size} name={p.name} />
+                  <BeadArt cells={p.cells} width={p.size} name={tr(p.name)} />
                 </button>
                 <button
                   className="bookmark-template"
                   title={
                     saved.includes(p.id)
-                      ? "Remove bookmark"
-                      : "Save on this device"
+                      ? tr("Remove bookmark")
+                      : tr("Save on this device")
                   }
-                  aria-label={`Save ${p.name} on this device`}
+                  aria-label={tr("Save {0} on this device", { 0: tr(p.name) })}
                   aria-pressed={saved.includes(p.id)}
                   onClick={() => bookmark(p.id)}
                 >
@@ -210,21 +230,28 @@ export function PresetLibrary() {
                 </button>
               </div>
               <div className="preset-info">
-                <h2>{p.name}</h2>
-                <p>PinDou Studio · {p.category}</p>
+                <h2>{tr(p.name)}</h2>
+                <p>
+                  {tr("PinDou Studio · ")}
+                  {tr(p.category)}
+                </p>
                 <div className="preset-meta">
-                  <span>{p.difficulty}</span>
-                  <span>{p.cells.filter(Boolean).length} beads</span>
+                  <span>{tr(p.difficulty)}</span>
+                  <span>
+                    {p.cells.filter(Boolean).length}
+                    {tr(" beads")}
+                  </span>
                   <span>
                     {p.size} × {p.size}
                   </span>
                 </div>
                 <div className="preset-actions">
                   <button className="primary" onClick={() => open(p)}>
-                    Make it yours <ArrowRight size={13} />
+                    {tr("Make it yours ")}
+                    <ArrowRight size={13} />
                   </button>
                   <button className="secondary" onClick={() => open(p, true)}>
-                    Follow pattern
+                    {tr("Follow pattern")}
                   </button>
                 </div>
               </div>
@@ -233,8 +260,8 @@ export function PresetLibrary() {
         </div>
         {!presets.length ? (
           <div className="empty-library">
-            <h2>No tiny treasures here yet.</h2>
-            <p>Try another name or category.</p>
+            <h2>{tr("No tiny treasures here yet.")}</h2>
+            <p>{tr("Try another name or category.")}</p>
             <button
               className="secondary"
               onClick={() => {
@@ -243,12 +270,12 @@ export function PresetLibrary() {
                 setSavedOnly(false);
               }}
             >
-              Show every template
+              {tr("Show every template")}
             </button>
           </div>
         ) : null}
         {preview && (
-          <Modal title={preview.name} onClose={() => setPreview(null)}>
+          <Modal title={tr(preview.name)} onClose={() => setPreview(null)}>
             <div
               className="preset-picture template-detail"
               style={{ background: preview.background }}
@@ -256,31 +283,34 @@ export function PresetLibrary() {
               <BeadArt
                 cells={preview.cells}
                 width={preview.size}
-                name={preview.name}
+                name={tr(preview.name)}
               />
             </div>
             <p className="modal-description">
-              {preview.description} · PinDou Studio
+              {tr(preview.description)}
+              {tr(" · PinDou Studio")}
             </p>
             <div className="dialog-actions">
               <button className="secondary" onClick={() => open(preview, true)}>
-                Follow pattern
+                {tr("Follow pattern")}
               </button>
               <button className="primary" onClick={() => open(preview)}>
-                Make it yours <ArrowRight size={14} />
+                {tr("Make it yours ")}
+                <ArrowRight size={14} />
               </button>
             </div>
             {error && (
               <p role="alert" className="error-copy">
-                {error}
+                {tr(error)}
               </p>
             )}
           </Modal>
         )}
         <footer className="studio-footer">
-          <span>Every template is original. Every remix is yours.</span>
+          <span>{tr("Every template is original. Every remix is yours.")}</span>
           <Link href="/create">
-            Start with a blank board <ArrowRight size={13} />
+            {tr("Start with a blank board ")}
+            <ArrowRight size={13} />
           </Link>
         </footer>
       </main>

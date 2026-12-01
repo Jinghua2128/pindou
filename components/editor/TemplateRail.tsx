@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "@/hooks/useI18n";
+
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PRESETS, type Preset } from "@/lib/presets";
@@ -8,12 +10,14 @@ export function TemplateRail({
 }: {
   onChoose: (preset: Preset) => void;
 }) {
+  const { tr } = useI18n();
   return (
     <section className="template-rail">
       <div className="rail-heading">
-        <h2>Your next little obsession</h2>
+        <h2>{tr("Your next little obsession")}</h2>
         <Link href="/presets">
-          View all templates <ArrowRight size={17} />
+          {tr("View all templates ")}
+          <ArrowRight size={17} />
         </Link>
       </div>
       <div className="template-row">
@@ -24,11 +28,11 @@ export function TemplateRail({
             onClick={() => onChoose(p)}
           >
             <div className="mini-art" style={{ background: p.background }}>
-              <BeadArt cells={p.cells} width={p.size} name={p.name} />
+              <BeadArt cells={p.cells} width={p.size} name={tr(p.name)} />
             </div>
             <span className="mini-copy">
-              <strong>{p.name}</strong>
-              <small>{p.description}</small>
+              <strong>{tr(p.name)}</strong>
+              <small>{tr(p.description)}</small>
             </span>
             <span className="round-arrow">
               <ArrowRight size={16} />

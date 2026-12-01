@@ -14,6 +14,7 @@ import type { ComponentRef } from "react";
 type OrbitControlsImpl = ComponentRef<typeof OrbitControls>;
 import { useEditor } from "@/stores/editor";
 import { usePlay } from "@/stores/play";
+import { useI18n } from "@/hooks/useI18n";
 import { TableToys } from "./TableToys";
 import { tableLayout, type Presence } from "@/lib/co-op";
 import { COLOR_MAP } from "@/lib/colors";
@@ -758,6 +759,7 @@ function PeerCursor({
     );
     if (group.current.position.distanceToSquared(goal) > 0.001) invalidate();
   });
+  const { tr } = useI18n();
   const tint = `hsl(${parseInt(peer.id.slice(0, 6), 16) % 360}, 57%, 67%)`;
   if (!goal) return null;
   return (
@@ -780,9 +782,9 @@ function PeerCursor({
         <span className="peer-cursor" style={{ borderColor: tint }}>
           {peer.name}
           {peer.tray
-            ? " · moving box"
+            ? ` · ${tr("moving box")}`
             : peer.holding
-              ? ` · ${COLOR_MAP[peer.holding].name}`
+              ? ` · ${tr(COLOR_MAP[peer.holding].name)}`
               : ""}
         </span>
       </Html>
@@ -791,8 +793,18 @@ function PeerCursor({
 }
 
 const BeadScene = memo(function BeadScene() {
+  const { tr } = useI18n();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    canvas.current?.setAttribute(
+      "aria-label",
+      tr("Interactive 3D bead pegboard"),
+    );
+    canvas.current?.setAttribute("role", "img");
+  }, [tr]);
   return (
     <Canvas
+      ref={canvas}
       orthographic
       camera={{ position: [11, 55, 38], zoom: 15, near: 0.1, far: 300 }}
       shadows
@@ -801,17 +813,11 @@ const BeadScene = memo(function BeadScene() {
       gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
       fallback={
         <div className="canvas-fallback">
-          Your browser doesn’t support 3D. Try a browser with WebGL enabled.
-          Your saved projects are safe.
+          {tr(
+            "Your browser doesn’t support 3D. Try a browser with WebGL enabled. Your saved projects are safe.",
+          )}
         </div>
       }
-      onCreated={({ gl }) => {
-        gl.domElement.setAttribute(
-          "aria-label",
-          "Interactive 3D bead pegboard",
-        );
-        gl.domElement.setAttribute("role", "img");
-      }}
     >
       <ambientLight intensity={0.65} />
       <hemisphereLight args={["#ffffff", "#c0b9a1", 0.7]} />

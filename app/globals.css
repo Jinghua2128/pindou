@@ -3403,3 +3403,65 @@ html[data-motion="reduced"] * {
     display: none;
   }
 }
+
+/* Language preference is independent of projects and shared rooms. */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.header-actions .profile-button {
+  margin-left: 0;
+}
+.language-switch {
+  padding: 9px 12px;
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--forest, #203d32);
+  background: #fdfcf9;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.language-switch:hover {
+  background: #e8eddf;
+}
+.plus-page > .language-switch {
+  float: right;
+}
+html[lang="zh-CN"] body {
+  font-family:
+    "Avenir Next", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC",
+    sans-serif;
+}
+html[lang="zh-CN"] h1,
+html[lang="zh-CN"] h2 {
+  letter-spacing: 0;
+}
+@media (max-width: 600px) {
+  .site-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    height: auto;
+    padding-top: 12px;
+    gap: 6px 10px;
+  }
+  .site-header nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: center;
+    margin-left: 0;
+  }
+  .site-header nav a:first-child {
+    display: flex;
+  }
+  .site-header nav a {
+    padding: 8px 14px;
+  }
+  .header-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}

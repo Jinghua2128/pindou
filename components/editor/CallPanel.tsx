@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "@/hooks/useI18n";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Phone, Video, X } from "lucide-react";
@@ -15,6 +17,7 @@ export function CallPanel({
   roomId: string;
   connected: boolean;
 }) {
+  const { tr, locale } = useI18n();
   const [info, setInfo] = useState<{
       configured: boolean;
       call: CallInfo | null;
@@ -130,29 +133,36 @@ export function CallPanel({
         }}
       >
         <Phone size={15} />
-        {ticket ? "In call" : info?.call ? "Join call · free" : "Voice / video"}
+        {ticket
+          ? tr("In call")
+          : info?.call
+            ? tr("Join call · free")
+            : tr("Voice / video")}
       </button>
       {open && (
         <Modal
           title={
             info?.call
-              ? "Your friends are calling."
-              : "A little closer, with Plus."
+              ? tr("Your friends are calling.")
+              : tr("A little closer, with Plus.")
           }
           onClose={() => setOpen(false)}
         >
           <div className="coop-dialog">
             <p>
               {info?.call
-                ? "Join free and keep creating while you chat."
-                : "One Plus member hosts. Up to three friends join free, without an account."}
+                ? tr("Join free and keep creating while you chat.")
+                : tr(
+                    "One Plus member hosts. Up to three friends join free, without an account.",
+                  )}
             </p>
             <p>
-              Each call lasts up to 30 minutes. Your microphone and camera start
-              off; you choose when to turn them on.
+              {tr(
+                "Each call lasts up to 30 minutes. Your microphone and camera start off; you choose when to turn them on.",
+              )}
             </p>
             {!info ? (
-              <p>Checking call availability…</p>
+              <p>{tr("Checking call availability…")}</p>
             ) : info.configured ? (
               info.call ? (
                 <button
@@ -160,7 +170,7 @@ export function CallPanel({
                   disabled={busy}
                   onClick={() => start(info.call!.mode)}
                 >
-                  {busy ? "Opening…" : "Join call free"}
+                  {busy ? tr("Opening…") : tr("Join call free")}
                 </button>
               ) : (
                 <div className="call-actions">
@@ -170,7 +180,7 @@ export function CallPanel({
                     onClick={() => start("voice")}
                   >
                     <Phone size={16} />
-                    Start voice
+                    {tr("Start voice")}
                   </button>
                   <button
                     className="secondary"
@@ -178,14 +188,15 @@ export function CallPanel({
                     onClick={() => start("video")}
                   >
                     <Video size={16} />
-                    Start video
+                    {tr("Start video")}
                   </button>
                 </div>
               )
             ) : (
               <p className="call-note">
-                Calls aren’t enabled on this studio yet. Free co-op is ready to
-                play.
+                {tr(
+                  "Calls aren’t enabled on this studio yet. Free co-op is ready to play.",
+                )}
               </p>
             )}
             <Link
@@ -200,39 +211,43 @@ export function CallPanel({
                 } catch {}
               }}
             >
-              View Plus / manage subscription
+              {tr("View Plus / manage subscription")}
             </Link>
             {error && (
               <p role="alert" className="error-copy">
-                {error}
+                {tr(error)}
               </p>
             )}
           </div>
         </Modal>
       )}
       {ticket && (
-        <section className="call-dock" aria-label="Co-op call">
+        <section className="call-dock" aria-label={tr("Co-op call")}>
           <header>
             <strong>
-              {ticket.mode === "voice" ? "Voice" : "Video"} with friends
+              {ticket.mode === "voice" ? tr("Voice") : tr("Video")}
+              {tr(" with friends")}
             </strong>
             <small>
-              Ends{" "}
-              {new Date(ticket.expiresAt).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+              {tr("Ends")}{" "}
+              {new Date(ticket.expiresAt).toLocaleTimeString(
+                locale === "zh-CN" ? "zh-SG" : "en-SG",
+                {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                },
+              )}
             </small>
             <button
               className="icon-button"
-              aria-label="Leave call"
+              aria-label={tr("Leave call")}
               onClick={() => setTicket(null)}
             >
               <X size={18} />
             </button>
           </header>
           <div className="call-frame" ref={container} />
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{tr(error)}</p>}
         </section>
       )}
     </>
