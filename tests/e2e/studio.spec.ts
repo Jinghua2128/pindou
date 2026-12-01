@@ -201,6 +201,7 @@ test("image conversion creates a fully editable project", async ({ page }) => {
     page.getByRole("img", { name: "Converted bead pattern" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Bring it to the studio" }).click();
+  await expect(page).toHaveURL(/\/create\//);
   await expect(
     page.getByRole("button", { name: "Tiny picture", exact: true }),
   ).toBeVisible();
