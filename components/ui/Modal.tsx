@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "@/hooks/useI18n";
+
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 export function Modal({
@@ -12,6 +14,7 @@ export function Modal({
   children: ReactNode;
   wide?: boolean;
 }) {
+  const { tr } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -33,7 +36,7 @@ export function Modal({
           <h2>{title}</h2>
           <button
             className="icon-button"
-            aria-label="Close dialog"
+            aria-label={tr("Close dialog")}
             onClick={onClose}
           >
             <X size={21} />

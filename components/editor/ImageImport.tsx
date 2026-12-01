@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "@/hooks/useI18n";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload, ArrowRight } from "lucide-react";
@@ -10,6 +12,7 @@ import { saveProject } from "@/lib/storage";
 import { useEditor } from "@/stores/editor";
 import type { Cell } from "@/types/project";
 export function ImageImport({ onClose }: { onClose: () => void }) {
+  const { tr } = useI18n();
   const router = useRouter();
   const [source, setSource] = useState<HTMLImageElement | null>(null),
     [size, setSize] = useState(29),
@@ -71,19 +74,20 @@ export function ImageImport({ onClose }: { onClose: () => void }) {
     img.src = url;
   }
   return (
-    <Modal title="Your picture, in little beads." onClose={onClose} wide>
+    <Modal title={tr("Your picture, in little beads.")} onClose={onClose} wide>
       <p className="modal-description">
-        Your image stays on this device. We use a centered square crop and match
-        it to the bead palette.
+        {tr(
+          "Your image stays on this device. We use a centered square crop and match it to the bead palette.",
+        )}
       </p>
       <label className="upload-zone">
         <Upload size={28} />
         <strong>
           {source
-            ? "Choose a different picture"
-            : "Drop a little inspiration here"}
+            ? tr("Choose a different picture")
+            : tr("Drop a little inspiration here")}
         </strong>
-        <span>PNG, JPEG or WEBP · up to 10 MB</span>
+        <span>{tr("PNG, JPEG or WEBP · up to 10 MB")}</span>
         <input
           type="file"
           accept="image/png,image/jpeg,image/webp"
@@ -92,12 +96,12 @@ export function ImageImport({ onClose }: { onClose: () => void }) {
       </label>
       {error ? (
         <p role="alert" className="error-copy">
-          {error}
+          {tr(error)}
         </p>
       ) : null}
       <div className="import-controls">
         <label>
-          Board size
+          {tr("Board size")}
           <select
             value={size}
             onChange={(e) => {
@@ -114,7 +118,7 @@ export function ImageImport({ onClose }: { onClose: () => void }) {
           </select>
         </label>
         <label>
-          Palette
+          {tr("Palette")}
           <select
             value={limit}
             onChange={(e) => {
@@ -125,7 +129,7 @@ export function ImageImport({ onClose }: { onClose: () => void }) {
           >
             {[8, 12, 16, 24, 36].map((v) => (
               <option key={v} value={v}>
-                {v === 36 ? "Full palette" : `${v} colors`}
+                {v === 36 ? tr("Full palette") : tr("{0} colors", { 0: v })}
               </option>
             ))}
           </select>
@@ -140,7 +144,7 @@ export function ImageImport({ onClose }: { onClose: () => void }) {
                 convert(source, size, limit, e.target.checked, contrast);
             }}
           />
-          Remove white
+          {tr("Remove white")}
         </label>
         <label className="checkbox">
           <input
@@ -152,13 +156,17 @@ export function ImageImport({ onClose }: { onClose: () => void }) {
                 convert(source, size, limit, remove, e.target.checked);
             }}
           />
-          More contrast
+          {tr("More contrast")}
         </label>
       </div>
       {cells.length ? (
         <>
           <div className="import-preview">
-            <BeadArt cells={cells} width={size} name="Converted bead pattern" />
+            <BeadArt
+              cells={cells}
+              width={size}
+              name={tr("Converted bead pattern")}
+            />
           </div>
           <button
             className="primary full"
@@ -173,7 +181,8 @@ export function ImageImport({ onClose }: { onClose: () => void }) {
               router.push(`/create/${p.id}`);
             }}
           >
-            Bring it to the studio <ArrowRight size={17} />
+            {tr("Bring it to the studio ")}
+            <ArrowRight size={17} />
           </button>
         </>
       ) : null}
