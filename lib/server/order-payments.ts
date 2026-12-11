@@ -45,13 +45,44 @@ export async function ownerHash() {
     throw new ServiceError("Refresh this page before ordering.", 401);
   return hash(value);
 }
-export async function ownedOrder(id: string) {
+const receiptChecks = new Map<string, number>();
+function canCheckReceipt(id: string) {
+  const now = Date.now();
+  // Entries are inserted in expiry order. Bound repeated polls and work per worker.
+  for (const [key, expires] of receiptChecks) {
+    if (expires > now) break;
+    receiptChecks.delete(key);
+  }
+  if (receiptChecks.has(id) || receiptChecks.size >= 1024) return false;
+  receiptChecks.set(id, now + 15000);
+  return true;
+}
+export async function ownedOrderReceipt(id: string) {
   const owner = await ownerHash();
   if (!/^[a-f0-9]{32}$/.test(id))
     throw new ServiceError("Order not found.", 404);
   const order = await readOrder(id);
   if (!order || order.owner_hash !== owner)
     throw new ServiceError("Order not found.", 404);
+  if (
+    order.status === "pending" &&
+    order.stripe_session_id &&
+    orderConfiguration().enabled &&
+    canCheckReceipt(id)
+  ) {
+    try {
+      const session = await orderPayments().checkout.sessions.retrieve(
+        order.stripe_session_id,
+        {},
+        { timeout: 4000, maxNetworkRetries: 0 },
+      );
+      if (await applyVerifiedSession(order, session))
+        return (await readOrder(id)) ?? order;
+    } catch {
+      // The saved receipt remains available during a provider or validation failure.
+      console.warn("Physical order receipt verification deferred.");
+    }
+  }
   return order;
 }
 // Keep guest cookies on the same origin after Stripe returns. Only trust configured
@@ -182,7 +213,7 @@ export async function createOrder(
   return { id, url: session.url };
 }
 
-/** Called only after verifying the raw webhook signature. Re-read Stripe, never trust the return URL. */
+/** Called only after verifying the raw webhook signature. */
 export async function recordOrderEvent(event: Stripe.Event) {
   if (
     ![
@@ -204,15 +235,26 @@ export async function recordOrderEvent(event: Stripe.Event) {
     eventSession.id,
   );
   const id = session.metadata?.pindou_order;
-  if (!id || !/^[a-f0-9]{32}$/.test(id))
+  if (session.id !== eventSession.id || !id || !/^[a-f0-9]{32}$/.test(id))
     throw new Error("Invalid order reference");
   const order = await readOrder(id);
+  if (!order) throw new Error("Unknown order");
+  await applyVerifiedSession(order, session, event);
+}
+
+async function applyVerifiedSession(
+  order: PhysicalOrder,
+  session: Stripe.Checkout.Session,
+  event?: Stripe.Event,
+) {
   if (
-    !order ||
     session.mode !== "payment" ||
-    session.client_reference_id !== id ||
+    session.client_reference_id !== order.id ||
+    session.metadata?.pindou_order !== order.id ||
     session.metadata?.pindou_product !== "physical_beads" ||
-    session.livemode === order.test_mode ||
+    (session.metadata.pindou_origin &&
+      session.metadata.pindou_origin !== origin()) ||
+    session.livemode !== !order.test_mode ||
     (order.stripe_session_id && order.stripe_session_id !== session.id) ||
     session.amount_total !== order.quote.total ||
     session.currency !== "sgd" ||
@@ -222,8 +264,9 @@ export async function recordOrderEvent(event: Stripe.Event) {
   let state: PhysicalOrder["status"] = "pending";
   if (session.payment_status === "paid") state = "paid";
   else if (session.status === "expired") state = "expired";
-  else if (event.type === "checkout.session.async_payment_failed")
+  else if (event?.type === "checkout.session.async_payment_failed")
     state = "failed";
+  if (!event && state === "pending") return false;
   const shipping = session.collected_information?.shipping_details;
   if (
     state === "paid" &&
@@ -244,11 +287,12 @@ export async function recordOrderEvent(event: Stripe.Event) {
       }
     : null;
   await applyPayment(
-    id,
-    event.id,
+    order.id,
+    event?.id ?? `receipt:${session.id}:${state}`,
     session.id,
     state,
     delivery,
     session.customer_details?.email || null,
   );
+  return true;
 }

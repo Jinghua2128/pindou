@@ -141,7 +141,7 @@ The catalog currently credits PinDou Studio for its originals. Bookmarks and usa
 
 ### Physical-copy test orders
 
-Open **Order copies**, choose the product and quantity, then continue to Stripe to enter a Singapore address and make a test payment. The confirmation page and downloadable receipt use the saved design and price. Each order has a browser-owner cookie, a frozen production brief, and a payment status updated from verified Stripe events.
+Open **Order copies**, choose the product and quantity, then continue to Stripe to enter a Singapore address and make a test payment. The confirmation page and downloadable receipt use the saved design and price. Signed Stripe webhooks update orders even when the buyer closes the browser. If an order is still pending when its owner opens the receipt, PinDou also retrieves the saved Checkout Session from Stripe and checks the order, amount, currency, mode and delivery details. Pending receipt lookups are limited to once per order per 15 seconds per server process.
 
 1. Set the server's `NEXT_PUBLIC_APP_URL`, a Stripe sandbox `STRIPE_SECRET_KEY`, and `PINDOU_PHYSICAL_ORDERS_ENABLED=true`. For hosted order storage, use the physical-orders migration and set `NEXT_PUBLIC_SUPABASE_URL` and the server-only `SUPABASE_SERVICE_ROLE_KEY`.
 2. Register a separate Stripe sandbox endpoint at `/api/orders/webhook` for `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`. Store its signing secret in `STRIPE_ORDER_WEBHOOK_SECRET`. For a local preview, use the Stripe CLI's `listen --forward-to http://localhost:3000/api/orders/webhook` and its listener signing secret.

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { randomUUID } from "node:crypto";
 import Stripe from "stripe";
 import { POST as checkout } from "@/app/api/orders/route";
 import { POST as webhook } from "@/app/api/orders/webhook/route";
@@ -53,6 +54,10 @@ async function makeOrder() {
   expect(response.status).toBe(200);
   return (await response.json()).id as string;
 }
+const receipt = (id: string) =>
+  status(new Request("http://localhost:3001/api/orders/" + id), {
+    params: Promise.resolve({ id }),
+  });
 async function session(id: string, paid = true) {
   const order = (await readOrder(id))!;
   return {
@@ -103,6 +108,7 @@ function eventRequest(
 }
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), "pindou-orders-test-"));
+  input.requestId = randomUUID();
   cookie.value = "a".repeat(64);
   transport.mockReset();
   vi.stubGlobal("fetch", transport);
@@ -116,6 +122,7 @@ beforeEach(async () => {
     vi.stubEnv(key, value);
 });
 afterEach(async () => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   await rm(directory, { recursive: true, force: true });
@@ -186,7 +193,87 @@ describe("physical orders", () => {
         })
       ).status,
     ).toBe(404);
+    expect(transport).toHaveBeenCalledTimes(1);
   });
+  it("reconciles a paid owner's receipt without a webhook and handles a late duplicate", async () => {
+    const id = await makeOrder();
+    const paid = await session(id);
+    transport.mockResolvedValueOnce(Response.json(paid));
+    const confirmed = await (await receipt(id)).json();
+    expect(confirmed).toMatchObject({
+      id,
+      status: "paid",
+      delivery: { country: "SG" },
+    });
+    expect(String(transport.mock.calls[1][0])).toContain(
+      "/checkout/sessions/cs_test_order",
+    );
+    expect(await (await receipt(id)).json()).toEqual(confirmed);
+    expect(transport).toHaveBeenCalledTimes(2);
+    transport.mockResolvedValueOnce(Response.json(paid));
+    expect((await webhook(eventRequest(paid))).status).toBe(200);
+    expect(await (await receipt(id)).json()).toEqual(confirmed);
+    expect(transport).toHaveBeenCalledTimes(3);
+  });
+  it("limits lookups for unpaid receipts and retries after a provider failure", async () => {
+    const id = await makeOrder();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now());
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    transport.mockRejectedValueOnce(new Error("Stripe unavailable"));
+    expect(await (await receipt(id)).json()).toMatchObject({
+      status: "pending",
+    });
+    const now = Date.now();
+    transport.mockResolvedValueOnce(Response.json(await session(id, false)));
+    await Promise.all([receipt(id), receipt(id)]);
+    expect(transport).toHaveBeenCalledTimes(2);
+    clock.mockReturnValue(now + 16000);
+    expect(await (await receipt(id)).json()).toMatchObject({
+      status: "pending",
+    });
+    expect(transport).toHaveBeenCalledTimes(3);
+    transport.mockResolvedValueOnce(Response.json(await session(id)));
+    clock.mockReturnValue(now + 32000);
+    await Promise.all([receipt(id), receipt(id)]);
+    expect(transport).toHaveBeenCalledTimes(4);
+    expect((await readOrder(id))?.status).toBe("paid");
+  });
+  it.each([
+    { amount_total: 1 },
+    { total_details: { amount_shipping: 0 } },
+    { client_reference_id: "other-order" },
+    {
+      metadata: {
+        pindou_order: "other-order",
+        pindou_product: "physical_beads",
+      },
+    },
+    { id: "cs_test_wrong" },
+    { livemode: true },
+    { currency: "usd" },
+    {
+      collected_information: {
+        shipping_details: {
+          name: "Maker",
+          address: { line1: "Test", postal_code: "10000", country: "US" },
+        },
+      },
+    },
+  ])(
+    "declines to confirm a mismatched Checkout Session on receipt refresh (%j)",
+    async (change) => {
+      const id = await makeOrder();
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      transport.mockResolvedValueOnce(
+        Response.json({ ...(await session(id)), ...change }),
+      );
+      expect(await (await receipt(id)).json()).toMatchObject({
+        status: "pending",
+        delivery: null,
+      });
+      expect((await readOrder(id))?.paid_at).toBeNull();
+    },
+  );
   it("keeps identical Stripe parameters and idempotency keys after an uncertain response", async () => {
     transport.mockRejectedValueOnce(new Error("connection lost"));
     expect((await checkout(request())).status).toBe(503);
