@@ -1,7 +1,7 @@
 "use client";
 import { useI18n } from "@/hooks/useI18n";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Flame,
   Sprout,
@@ -29,6 +29,7 @@ export function Palette({
   const { tr } = useI18n();
   const physical = useEditor((s) => s.placement === "interactive");
   const dragBead = useBeadDrag();
+  const paletteToggle = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState("Colors"),
     [expanded, setExpanded] = useState(false),
     [all, setAll] = useState(false);
@@ -57,6 +58,14 @@ export function Palette({
         setColor(id);
         if (physical) usePlay.getState().stockColor(id);
         animatePress(e.currentTarget.querySelector("span")!);
+        if (window.matchMedia("(max-width: 1023px)").matches) {
+          setExpanded(false);
+          paletteToggle.current?.focus({ preventScroll: true });
+          document.querySelector(".craft-table")?.scrollIntoView({
+            block: "start",
+            behavior: "instant",
+          });
+        }
       }}
     >
       <span
@@ -68,11 +77,14 @@ export function Palette({
   return (
     <aside className={`palette-panel ${expanded ? "expanded" : ""}`}>
       <button
+        ref={paletteToggle}
         className="mobile-palette-toggle"
+        aria-label={tr("Colors & details")}
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
         <PaletteIcon size={19} />
-        <span>{tr("Colors & details")}</span>
+        <span>{tr("Colors")}</span>
         <span
           className="mobile-selected"
           style={{ background: selected.hex }}
@@ -109,16 +121,7 @@ export function Palette({
                 />
                 <div>
                   <strong>{tr(selected.name)}</strong>
-                  <span>
-                    {selected.hex.toUpperCase()} <small>· {selected.sku}</small>
-                  </span>
-                  <p>
-                    {physical
-                      ? tr(
-                          "Choose a color to stock a box, then take a bead from the table.",
-                        )
-                      : tr("Pick a color, or drag a bead to the board.")}
-                  </p>
+                  <span>{selected.sku}</span>
                 </div>
               </div>
               <div className="swatch-grid">
@@ -146,18 +149,20 @@ export function Palette({
                   )}
                 </div>
               </div>
-              <div className="recent-colors">
-                <div className="section-label">{tr("Recently used")}</div>
-                <div className="color-row">
-                  {recent.slice(0, 6).map((id) => swatch(id, true))}
+              {recent.length > 0 && (
+                <div className="recent-colors">
+                  <div className="section-label">{tr("Recently used")}</div>
+                  <div className="color-row">
+                    {recent.slice(0, 6).map((id) => swatch(id, true))}
+                  </div>
                 </div>
-              </div>
+              )}
             </>
           ) : tab === "Stats" ? (
             <>
               <div className="stats-heading">
                 <strong>{count.toLocaleString()}</strong>
-                <span>{tr("little beads. One big idea.")}</span>
+                <span>{tr("beads")}</span>
               </div>
               <div className="stat-row">
                 <span>{tr("Board size")}</span>
@@ -207,21 +212,13 @@ export function Palette({
           ) : (
             <div className="template-info">
               <Sprout size={30} />
-              <h3>
-                {preset ? tr(preset.name) : tr("Room for your imagination.")}
-              </h3>
+              <h3>{preset ? tr(preset.name) : tr("No template")}</h3>
               <p>
                 {guide
-                  ? tr(
-                      "Follow the faint beads. Match the color to bring your design to life.",
-                    )
+                  ? tr("Match the faint beads to follow the pattern.")
                   : preset
-                    ? tr(
-                        "This template is yours to remix. Try a different color, add a detail, or make it completely your own.",
-                      )
-                    : tr(
-                        "Every great idea starts with one little bead. Or find a pattern to get you going.",
-                      )}
+                    ? tr("Edit any bead to make it yours.")
+                    : tr("Choose a template to start with a pattern.")}
               </p>
               {guide ? (
                 <>
@@ -250,31 +247,24 @@ export function Palette({
             </div>
           )}
         </div>
-        <div className="fuse-card">
-          <div>
-            <Sprout size={21} />
-            <strong>
-              {fused
-                ? tr("Ready for the real world.")
-                : tr("Made to leave the screen.")}
-            </strong>
-          </div>
-          <p>
-            {fused
-              ? tr("Your tiny masterpiece, finished.")
-              : tr("Turn your design into something real with fuse beads.")}
-          </p>
+        <div className={`fuse-card ${fused ? "finished" : ""}`}>
+          {fused && (
+            <p>
+              {tr(
+                "Digital fusion preview. Physical copies are a separate purchase.",
+              )}
+            </p>
+          )}
           <button
             className="primary full"
+            aria-label={
+              fused ? tr("Order physical copies") : tr("Fuse creation")
+            }
             disabled={!count || fusing}
             onClick={fused ? onReal : onFuse}
           >
             {fused ? <Check size={17} /> : <Flame size={17} />}{" "}
-            {fusing
-              ? tr("A little warmth…")
-              : fused
-                ? tr("Make it real")
-                : tr("Fuse creation")}
+            {fusing ? tr("Fusing…") : fused ? tr("Order copies") : tr("Fuse")}
             {fused ? <ArrowRight size={16} /> : null}
           </button>
         </div>

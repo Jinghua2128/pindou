@@ -74,18 +74,14 @@ export function ImageImport({ onClose }: { onClose: () => void }) {
     img.src = url;
   }
   return (
-    <Modal title={tr("Your picture, in little beads.")} onClose={onClose} wide>
+    <Modal title={tr("Import image")} onClose={onClose} wide>
       <p className="modal-description">
-        {tr(
-          "Your image stays on this device. We use a centered square crop and match it to the bead palette.",
-        )}
+        {tr("Images stay on this device. A centered square is used.")}
       </p>
       <label className="upload-zone">
         <Upload size={28} />
         <strong>
-          {source
-            ? tr("Choose a different picture")
-            : tr("Drop a little inspiration here")}
+          {source ? tr("Choose a different picture") : tr("Choose an image")}
         </strong>
         <span>{tr("PNG, JPEG or WEBP · up to 10 MB")}</span>
         <input

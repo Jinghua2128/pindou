@@ -133,16 +133,7 @@ export function PresetLibrary() {
       <main className="library-main">
         <div className="library-heading">
           <div>
-            <h1>
-              {tr("A little inspiration.")}
-              <br />
-              {tr("A whole lot of possibility.")}
-            </h1>
-            <p>
-              {tr(
-                "Original patterns for happy little making sessions. Pick one and make it yours.",
-              )}
-            </p>
+            <h1>{tr("Templates")}</h1>
           </div>
           <button
             className="secondary"
@@ -187,7 +178,7 @@ export function PresetLibrary() {
             <Search size={16} />
             <input
               aria-label={tr("Search templates")}
-              placeholder={tr("Find a little something…")}
+              placeholder={tr("Search templates")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -231,10 +222,7 @@ export function PresetLibrary() {
               </div>
               <div className="preset-info">
                 <h2>{tr(p.name)}</h2>
-                <p>
-                  {tr("PinDou Studio · ")}
-                  {tr(p.category)}
-                </p>
+                <p>{tr(p.category)}</p>
                 <div className="preset-meta">
                   <span>{tr(p.difficulty)}</span>
                   <span>
@@ -260,7 +248,7 @@ export function PresetLibrary() {
         </div>
         {!presets.length ? (
           <div className="empty-library">
-            <h2>{tr("No tiny treasures here yet.")}</h2>
+            <h2>{tr("No templates found")}</h2>
             <p>{tr("Try another name or category.")}</p>
             <button
               className="secondary"
@@ -307,7 +295,6 @@ export function PresetLibrary() {
           </Modal>
         )}
         <footer className="studio-footer">
-          <span>{tr("Every template is original. Every remix is yours.")}</span>
           <Link href="/create">
             {tr("Start with a blank board ")}
             <ArrowRight size={13} />

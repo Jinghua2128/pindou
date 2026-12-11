@@ -4,9 +4,9 @@
 
 [Brand guide](docs/brand/BRAND-GUIDE.md) · [Instagram + TikTok kit](docs/brand/SOCIAL-PLAYBOOK.md) · [Download social graphics](public/brand/social)
 
-A playful, local-first 3D fuse-bead studio built from the supplied product brief. This implementation delivers the first working creation milestone, plus original templates, image conversion, fusion, exports, and a physical-product estimate. The studio opens immediately at `/` so the core experience can be tested without an account or external service.
+A playful, local-first 3D fuse-bead studio built from the supplied product brief. This implementation delivers the first working creation milestone, plus original templates, image conversion, fusion, exports, and a Singapore physical-copy test checkout. The studio opens immediately at `/` so the core experience can be tested without an account or external service.
 
-**This is a functional creation MVP, not a live commerce service.** Paid-call account, subscription and voice/video integration code is available but requires provider setup and live integration testing. Cloud artwork sync, public galleries, physical-product checkout, order fulfilment, and admin production workflows are not implemented yet. There is no fake checkout or payment-success state. The “Make it real” flow provides an estimate and an immutable downloadable production brief.
+The studio works without an account. The physical-copy pilot uses Stripe test payments and is managed by the PinDou owner. Artisan’s Nest is featured under **Partner**. Public sales and physical fulfillment are pending. The separate paid-call integration requires provider setup.
 
 ## Open in VS Code
 
@@ -40,7 +40,7 @@ Browser tests use an isolated Chrome profile through Playwright (`channel: 'chro
 - 16×16, 24×24, 29×29, 32×32, and 48×48 boards. The validated logical model supports rectangular boards up to 64×64.
 - Pencil, right-click erase, eraser, eyedropper, connected fill, line, rectangle, mirror, rectangular selection, arrow-key selection movement, clear, undo and redo.
 - Shared co-op rooms: invitation links, live board edits, named peer cursors, movable bead boxes, spills and tidying, reconnection with queued changes, and conflict-aware undo.
-- Solo players can switch between Classic painting and Interactive one-bead placement below the board. Co-op opens in Interactive. Three boxes sit in front of the board. **Add box** puts up to three more colors along the far edge. Extra boxes can be put away from the same control. Tap or drag a bead to a peg, tap its box to return it, or press Escape. Choosing a palette color in Interactive stocks the right-hand box when needed. Drag a rim or grip to move a box, or focus its grip and use the arrow keys. A fast swing scatters five beads in the direction of travel. Tidy returns the loose beads and keeps your boxes.
+- Solo players can switch between Paint beads and Pick & place below the board. Co-op opens in Pick & place. Three boxes sit in front of the board. **Add box** puts up to three more colors along the far edge. Extra boxes can be put away from the same control. Tap or drag a bead to a peg, tap its box to return it, or press Escape. Choosing a palette color in Pick & place stocks the right-hand box when needed. Drag a rim or grip to move a box, or focus its grip and use the arrow keys. A fast swing scatters five beads in the direction of travel. Tidy returns the loose beads and keeps your boxes.
 - Grab (G) moves a bead or swaps occupied pegs. The eraser and right-click remove beads. Co-op shows named pointers, held colors and box movement in shared table coordinates. Entering another maker’s active interaction near a box can spill ten loose beads. The room resolves the scatter once, with a 12-second cooldown. Both makers can pick up loose beads or tidy the table.
 - Drag strokes form one history operation. History stores only changed cells and is capped at 100 operations.
 - Top, isometric and orbitable 3D views, zoom, middle-mouse/space panning, touch painting and two-finger camera gestures.
@@ -63,7 +63,7 @@ Browser tests use an isolated Chrome profile through Playwright (`channel: 'chro
 | `/presets` | Original template library and guided play |
 | `/account/projects` | Device-local projects, duplicate, export and delete |
 
-`/create` project URLs are device-local identifiers. Use **Better with a little company → Open shared table → Invite friend** for live collaboration, or export PNG/JSON to take a project to another device.
+`/create` project URLs are device-local identifiers. Use **Create together → Open shared table → Invite friend** for live collaboration, or export PNG/JSON to take a project to another device.
 
 ### Playing with a friend
 
@@ -111,7 +111,7 @@ Motion preferences and `prefers-reduced-motion` suppress decorative movement. No
 
 `lib/pricing.ts` is the single estimate configuration. All amounts are integer SGD cents; material counts derive from cells. Accessory, packaging, handling, shipping and minimum-order adjustments are explicit. `orderSnapshot()` deep-copies the project, BOM and configuration so subsequent edits do not change the exported brief.
 
-These physical-product prices are **estimates only**. There is no physical-product checkout; Plus subscriptions use a configured server-side Stripe Price. Structural analysis currently detects connected groups and fragile endpoints; it is not a physical-strength guarantee or a full articulation-point/bridge analysis.
+Physical-copy checkout uses the existing estimate as test pricing. The minimum is S$12 per copy, with S$4 per Singapore shipment. Each checkout has one delivery address. Separate destinations use separate checkouts. Structural analysis highlights disconnected groups and fragile endpoints.
 
 ## Environment variables and provider setup
 
@@ -133,15 +133,20 @@ Never expose service-role or Stripe secret keys through `NEXT_PUBLIC_*` names or
 
 ### Supabase and database phase
 
-A private billing/call migration is provided in `supabase/migrations/202609280001_paid_calls.sql`; it has not been applied to a hosted database. The next backend phase should introduce `profiles`, `projects`, `project_versions`, `presets`, `preset_categories`, `bead_colors`, `orders`, `order_status_history`, `pricing_settings`, `inventory`, `favorites`, `achievements`, `user_achievements`, and `daily_challenges`. Use UUID identifiers, versioned logical-grid JSONB, private-by-default project storage, and RLS for owner/admin permissions. Obtain user identity from a validated server session; never trust a client-supplied role. Public project reads must be deliberate. Thumbnails belong in access-controlled Supabase Storage buckets.
+Private billing/call and physical-order migrations are in `supabase/migrations/`. The next backend phase should introduce `profiles`, `projects`, `project_versions`, `presets`, `preset_categories`, `bead_colors`, `orders`, `order_status_history`, `pricing_settings`, `inventory`, `favorites`, `achievements`, `user_achievements`, and `daily_challenges`. Use UUID identifiers, versioned logical-grid JSONB, private-by-default project storage, and RLS for owner/admin permissions. Obtain user identity from a validated server session; never trust a client-supplied role. Public project reads must be deliberate. Thumbnails belong in access-controlled Supabase Storage buckets.
 
 ### Public template discovery scope
 
 The catalog currently credits PinDou Studio for its originals. Bookmarks and usage-based ordering use this browser’s storage. Public publishing needs authenticated creators, versioned template snapshots, publication timestamps, tag indexes, and per-user likes or favorites with a uniqueness constraint. The existing logical grid can generate previews. A public catalog also needs owner-only writes, a reporting and moderation workflow, and read access limited to published designs. Global popularity and recent-upload views should query those persisted records.
 
-### Physical-product Stripe phase
+### Physical-copy test orders
 
-Implement authenticated server-side Checkout Sessions only after cloud project persistence and server pricing are in place. Load the owned project and current pricing server-side, compute totals, store an immutable pending order, and create a test-mode Stripe session. Mark an order paid only after signature-verified, idempotent webhook processing. Do not infer payment success from a redirect. Shipping initially targets Singapore. This phase also needs order timelines, authenticated admin tools, production sheets, inventory and pricing management.
+Open **Order copies**, choose the product and quantity, then continue to Stripe to enter a Singapore address and make a test payment. The confirmation page and downloadable receipt use the saved design and price. Each order has a browser-owner cookie, a frozen production brief, and a payment status updated from verified Stripe events.
+
+1. Set the server's `NEXT_PUBLIC_APP_URL`, a Stripe sandbox `STRIPE_SECRET_KEY`, and `PINDOU_PHYSICAL_ORDERS_ENABLED=true`. For hosted order storage, use the physical-orders migration and set `NEXT_PUBLIC_SUPABASE_URL` and the server-only `SUPABASE_SERVICE_ROLE_KEY`.
+2. Register a separate Stripe sandbox endpoint at `/api/orders/webhook` for `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`. Store its signing secret in `STRIPE_ORDER_WEBHOOK_SECRET`. For a local preview, use the Stripe CLI's `listen --forward-to http://localhost:3000/api/orders/webhook` and its listener signing secret.
+3. For a local-only test, `PINDOU_TEST_ORDER_DIR` may point to a private directory outside the repository. Use a loopback app URL and keep the test server running while checking out.
+4. PinDou's owner can list the most recent 100 paid test orders with `node --env-file=.env.local scripts/review-orders.mjs`. To save one private brief containing the design, item count, totals and recipient, append the displayed full order ID and a new file path outside the repository. Fulfillment and partner notifications are off during the pilot.
 
 ## Deployment
 
@@ -157,7 +162,7 @@ For co-op, deploy `pnpm build` + `pnpm start` on one persistent Node.js server b
 
 Validation includes TypeScript, lint, production build, unit tests, and Playwright journeys. The co-op suite opens two isolated browsers using the actual LAN invitation, places and moves beads, shares box movement/spills, reconnects after offline changes, and checks closed-room recovery. The test suite covers grid/line/rectangle/fill behavior, non-wrapping adjacency, compact history, mirrored strokes, color replacement, selection movement, 2,304-cell fill, BOM, structural groups, schema validation, image mapping, integer pricing and snapshot immutability. Playwright covers the main editor journey, template/fusion/estimate/export flow, duplication, and layout widths of 375, 390, 430, 768, 1024, 1440 and 1920 px.
 
-Remaining brief features include the dedicated animated landing page, cloud project persistence, physical-product Stripe checkout, public gallery/sharing, admin/production/order routes, configurable masks, manual crop and before/after image controls, dithering, complete achievements, richer completion celebrations, keyring positioning, and deeper structural validation. These are intentionally not presented as complete.
+Remaining brief features include the dedicated animated landing page, cloud project persistence, live physical fulfillment, public gallery/sharing, production management, configurable masks, manual crop and before/after image controls, dithering, complete achievements, richer completion celebrations, keyring positioning, and deeper structural validation. These are intentionally not presented as complete.
 
 Design reference: `docs/studio-concept.png`, generated with the built-in Image Gen tool. The implementation uses live Three.js artwork and data-derived SVG thumbnails, not the raster concept as UI. The compact studio-first entry, extra selection/move tools, real saved-state wording, and settings control are intentional implementation differences.
 

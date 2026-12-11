@@ -58,6 +58,12 @@ export function PlayTable({ shared }: { shared: boolean }) {
           {(["classic", "interactive"] as const).map((method) => (
             <button
               key={method}
+              aria-label={
+                method === "classic" ? tr("Paint beads") : tr("Pick & place")
+              }
+              title={
+                method === "classic" ? tr("Paint beads") : tr("Pick & place")
+              }
               aria-pressed={placement === method}
               onClick={() => {
                 if (method === placement) return;
@@ -68,7 +74,7 @@ export function PlayTable({ shared }: { shared: boolean }) {
                 } catch {}
               }}
             >
-              {method === "classic" ? tr("Classic") : tr("Interactive")}
+              {method === "classic" ? tr("Paint") : tr("Place")}
             </button>
           ))}
         </div>
@@ -81,7 +87,7 @@ export function PlayTable({ shared }: { shared: boolean }) {
               style={{ "--bead": COLOR_MAP[held.color].hex } as CSSProperties}
             />
             {tr("Holding ")}
-            {COLOR_MAP[held.color].name}
+            {tr(COLOR_MAP[held.color].name)}
             <button
               aria-label={tr("Put bead back")}
               title={tr("Put bead back")}

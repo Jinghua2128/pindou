@@ -1,13 +1,12 @@
 import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 test("studio renders a live 3D board without runtime errors", async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Little things, made by you." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Studio" })).toBeVisible();
   await expect(page.locator("canvas")).toBeVisible();
   await expect(page.getByText("Saved on this device")).toBeVisible();
   await page.waitForTimeout(1500);
@@ -76,11 +75,28 @@ test("new 29 × 29 project, paint, erase, history, camera, autosave and export",
     "E2E little creation.pindou.json",
   );
 });
-test("templates, fusion, production estimate and saved copies", async ({
+test("templates, fusion, physical copy pricing and saved designs", async ({
   page,
 }) => {
   await page.goto("/presets");
   await expect(page.locator(".preset-card")).toHaveCount(12);
+  for (const width of [375, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const clipped = await page.locator(".preset-picture").evaluateAll(
+      (frames) =>
+        frames.filter((frame) => {
+          const art = frame.querySelector("svg")!.getBoundingClientRect();
+          const bounds = frame.getBoundingClientRect();
+          return (
+            art.top < bounds.top ||
+            art.bottom > bounds.bottom ||
+            art.left < bounds.left ||
+            art.right > bounds.right
+          );
+        }).length,
+    );
+    expect(clipped).toBe(0);
+  }
   await page.getByLabel("Search templates").fill("Cherry");
   await expect(page.locator(".preset-card")).toHaveCount(1);
   await page.getByRole("button", { name: "Make it yours" }).click();
@@ -89,18 +105,37 @@ test("templates, fusion, production estimate and saved copies", async ({
     .getByRole("button", { name: "Fuse creation", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Make it real", exact: true }),
+    page.getByRole("button", {
+      name: "Order physical copies",
+      exact: true,
+    }),
   ).toBeVisible({ timeout: 6000 });
-  await page.getByRole("button", { name: "Make it real", exact: true }).click();
-  await expect(
-    page.getByText("Estimated total", { exact: true }),
-  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Order physical copies", exact: true })
+    .click();
+  await expect(page.getByText("Total", { exact: true })).toBeVisible();
   const before = await page.locator(".price-total").innerText();
-  await page.getByRole("button", { name: "Framed", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Framed bead art", exact: true })
+    .click();
   expect(await page.locator(".price-total").innerText()).not.toBe(before);
+  await page.getByLabel("Quantity", { exact: true }).selectOption("2");
+  const displayedTotal = await page
+    .locator(".price-total strong")
+    .last()
+    .innerText();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download production brief" }).click();
-  expect((await download).suggestedFilename()).toContain("-production.json");
+  const brief = await download;
+  expect(brief.suggestedFilename()).toContain("-production.json");
+  const { orderQuote, productType } = JSON.parse(
+    await readFile((await brief.path())!, "utf8"),
+  );
+  expect(productType).toBe("frame");
+  expect(orderQuote.quantity).toBe(2);
+  expect(orderQuote.shipping).toBe(400);
+  expect(orderQuote.total).toBe(orderQuote.unit * 2 + orderQuote.shipping);
+  expect(displayedTotal).toBe(`S$${(orderQuote.total / 100).toFixed(2)}`);
   await page.getByRole("button", { name: "Close dialog" }).click();
   await page.getByRole("link", { name: "My creations", exact: true }).click();
   await expect(
@@ -113,18 +148,57 @@ test("templates, fusion, production estimate and saved copies", async ({
     page.getByRole("heading", { name: "Cherry (copy)", exact: true }),
   ).toBeVisible();
 });
-test("all required responsive widths fit without horizontal overflow", async ({
+test("responsive controls fit without overflow or covering the artwork", async ({
   page,
 }) => {
-  for (const width of [375, 390, 430, 768, 1024, 1440, 1920]) {
+  for (const width of [320, 375, 390, 430, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: width < 768 ? 844 : 1080 });
     await page.goto("/");
     await expect(page.locator("canvas")).toBeVisible();
+    await expect
+      .poll(() => page.locator("canvas").evaluate((el) => el.clientHeight))
+      .toBeGreaterThan(200);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    const layout = await page.evaluate(() => {
+      const rect = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect();
+      const overlaps = (a: DOMRect, b: DOMRect) =>
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      const canvas = rect("canvas");
+      const rail = document.querySelector(".tool-rail")!;
+      return {
+        canvasHeight: canvas.height,
+        toolsCoverArt: overlaps(canvas, rect(".tool-rail")),
+        cameraCoversArt: overlaps(canvas, rect(".canvas-bottom")),
+        cameraControlsOverlap: overlaps(
+          rect(".view-controls"),
+          rect(".zoom-controls"),
+        ),
+        toolsOverflow: rail.scrollWidth > rail.clientWidth,
+        clippedTools: [...rail.querySelectorAll("button")].some((button) => {
+          const tool = button.getBoundingClientRect();
+          const bounds = rail.getBoundingClientRect();
+          return (
+            innerWidth < 768 &&
+            (tool.top < bounds.top ||
+              tool.bottom > bounds.bottom ||
+              tool.left < bounds.left ||
+              tool.right > bounds.right)
+          );
+        }),
+      };
+    });
+    expect(layout.canvasHeight).toBeGreaterThan(200);
+    expect(layout.toolsCoverArt).toBe(false);
+    expect(layout.cameraCoversArt).toBe(false);
+    expect(layout.cameraControlsOverlap).toBe(false);
+    expect(layout.toolsOverflow).toBe(false);
+    expect(layout.clippedTools).toBe(false);
     if (width === 390) {
       await page.waitForTimeout(1000);
       await page.screenshot({ path: "/tmp/pindou-mobile.png", fullPage: true });
@@ -139,6 +213,10 @@ test("all required responsive widths fit without horizontal overflow", async ({
       await expect(page.locator(".selected-color strong")).toHaveText(
         "Bubblegum",
       );
+      await expect(
+        page.getByRole("button", { name: /Colors & details/ }),
+      ).toHaveAttribute("aria-expanded", "false");
+      await expect(page.locator("canvas")).toBeInViewport({ ratio: 0.5 });
     }
   }
 });
@@ -146,6 +224,7 @@ test("all required responsive widths fit without horizontal overflow", async ({
 test("storage failures stay visible and a new project remains editable", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => {
       throw new DOMException("Test quota exceeded", "QuotaExceededError");
@@ -155,6 +234,14 @@ test("storage failures stay visible and a new project remains editable", async (
   await expect(
     page.getByText("Save failed — export to keep your work"),
   ).toBeVisible();
+  const backupReady = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download backup" }).click();
+  const backup = await backupReady;
+  const savedProject = JSON.parse(
+    await readFile((await backup.path())!, "utf8"),
+  );
+  expect(savedProject.cells.filter(Boolean)).toHaveLength(402);
+  expect(savedProject.name).toBe("Pocket frog");
   await page.getByRole("button", { name: "New creation", exact: true }).click();
   await page
     .getByLabel("Project name", { exact: true })
@@ -229,7 +316,7 @@ test("one bead per pickup on a touch table, with mode switching, return and hist
     await page
       .getByRole("button", { name: "Start creating", exact: true })
       .tap();
-    await page.getByRole("button", { name: "Interactive", exact: true }).tap();
+    await page.getByRole("button", { name: "Pick & place", exact: true }).tap();
     await page.getByRole("button", { name: "Top", exact: true }).tap();
     await expect(
       page.getByRole("button", { name: "Grab bead (G)" }),
@@ -278,17 +365,17 @@ test("one bead per pickup on a touch table, with mode switching, return and hist
     await expect(page.locator(".workspace-status")).toContainText("1 beads");
     await page.touchscreen.tap(x + 32, y);
     await expect(page.locator(".workspace-status")).toContainText("1 beads");
-    await page.getByRole("button", { name: "Classic", exact: true }).tap();
+    await page.getByRole("button", { name: "Paint beads", exact: true }).tap();
     await page.touchscreen.tap(x + 32, y);
     await expect(page.locator(".workspace-status")).toContainText("2 beads");
-    await page.getByRole("button", { name: "Interactive", exact: true }).tap();
+    await page.getByRole("button", { name: "Pick & place", exact: true }).tap();
     await page.getByRole("button", { name: "Undo", exact: true }).tap();
     await expect(page.locator(".workspace-status")).toContainText("1 beads");
     await page.getByRole("button", { name: "Redo", exact: true }).tap();
     await expect(page.locator(".workspace-status")).toContainText("2 beads");
     await page.reload();
     await expect(
-      page.getByRole("button", { name: "Interactive", exact: true }),
+      page.getByRole("button", { name: "Pick & place", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".workspace-status")).toContainText("2 beads");
     await page.getByRole("button", { name: /Colors & details/ }).tap();
@@ -352,7 +439,7 @@ test("a phone can add, swing and tidy a box in the first viewport", async ({
   try {
     await page.goto("/");
     const entry = await page
-      .getByRole("button", { name: "Better with a little company" })
+      .getByRole("button", { name: "Create together" })
       .boundingBox();
     const create = await page
       .getByRole("button", { name: "New creation", exact: true })

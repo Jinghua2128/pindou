@@ -13,7 +13,7 @@ import {
   Box,
   Check,
   CheckCheck,
-  Cloud,
+  HardDrive,
   Grid2X2,
   HelpCircle,
   Maximize,
@@ -60,7 +60,7 @@ const BeadScene = dynamic(() => import("@/components/three/BeadScene"), {
         <span />
         <span />
         <span />
-        <p>{tr("Setting out your little beads…")}</p>
+        <p>{tr("Loading studio…")}</p>
       </div>
     );
   },
@@ -133,6 +133,8 @@ export function Studio({
     selection = useEditor((s) => s.selection);
   const count = project.cells.filter(Boolean).length,
     colors = new Set(project.cells.filter(Boolean)).size;
+  const saveFailed =
+    saveState.includes("failed") || saveState.includes("unavailable");
   useEffect(() => {
     if (!ready || reducedMotion()) return;
     const ctx = gsap.context(() => {
@@ -174,13 +176,13 @@ export function Studio({
     useEditor.getState().setCamera("top");
     usePlay.setState({ held: null, hover: null, draggingTray: null });
     useEditor.setState({ fusing: true });
-    setFuseStage("A little warmth. A little magic.");
+    setFuseStage("Fusing…");
     fuseTimer.current = setTimeout(
       () => {
         useEditor.setState({ fusing: false, fused: true, tool: "hand" });
         useEditor.getState().setCamera("iso");
         setFuseStage("");
-        setToast("Made by you. Every single little bead.");
+        setToast("Fused. You can keep editing anytime.");
       },
       reducedMotion() ? 250 : 2500,
     );
@@ -226,7 +228,7 @@ export function Studio({
       <Header onSettings={() => setDialog("settings")} />
       <main className="studio-main">
         <div className="studio-intro">
-          <h1>{tr("Little things, made by you.")}</h1>
+          <h1>{tr("Studio")}</h1>
           <div className="studio-actions">
             {!roomId && <CoopControls />}
             <button
@@ -235,7 +237,7 @@ export function Studio({
               onClick={() => setDialog("new")}
             >
               <Plus size={21} />
-              <span>{tr("New creation")}</span>
+              <span>{tr("New")}</span>
             </button>
           </div>
         </div>
@@ -246,6 +248,18 @@ export function Studio({
           </div>
         ) : null}
         {roomId && <CoopControls roomId={roomId} />}
+        {saveFailed && (
+          <div className="save-warning" role="alert">
+            <span>{tr(saveState)}</span>
+            <button
+              className="secondary"
+              onClick={() => exportProject(project)}
+            >
+              <ArrowDownToLine size={16} />
+              {tr("Download backup")}
+            </button>
+          </div>
+        )}
         <div className="workspace">
           <div className="board-column">
             <section
@@ -289,13 +303,12 @@ export function Studio({
                       <Pencil size={15} />
                     </button>
                   )}
-                  <span
-                    className={`save-state ${saveState.includes("failed") ? "error-copy" : ""}`}
-                    aria-live="polite"
-                  >
-                    <Cloud size={18} />
-                    <span>{tr(saveState)}</span>
-                  </span>
+                  {!saveFailed && (
+                    <span className="save-state" aria-live="polite">
+                      <HardDrive size={18} />
+                      <span>{tr(saveState)}</span>
+                    </span>
+                  )}
                 </div>
                 <div className="canvas-actions">
                   <button
@@ -340,7 +353,7 @@ export function Studio({
                     <span />
                     <span />
                     <span />
-                    <p>{tr("Setting out your little beads…")}</p>
+                    <p>{tr("Loading studio…")}</p>
                   </div>
                 )}
               </div>
@@ -403,6 +416,8 @@ export function Studio({
                   ).map(({ id, label, Icon }) => (
                     <button
                       key={id}
+                      aria-label={tr(label)}
+                      title={tr(label)}
                       aria-pressed={camera === id}
                       className={camera === id ? "selected" : ""}
                       onClick={() =>
@@ -410,7 +425,7 @@ export function Studio({
                       }
                     >
                       <Icon size={17} />
-                      <span>{tr(label)}</span>
+                      <span>{tr(id === "iso" ? "Angle" : label)}</span>
                     </button>
                   ))}
                 </div>
@@ -458,13 +473,6 @@ export function Studio({
           </button>
         </div>
         <TemplateRail onChoose={choose} />
-        <footer className="studio-footer">
-          <span>{tr("Made of little things. Made by you.")}</span>
-          <span>
-            {tr("pindou studio ")}
-            <span>✳</span>
-          </span>
-        </footer>
       </main>
       {dialog === "new" ? (
         <NewProject
@@ -479,14 +487,9 @@ export function Studio({
         <OrderPreview onClose={() => setDialog(null)} />
       ) : null}
       {dialog === "export" ? (
-        <Modal
-          title={tr("Keep a little piece of this.")}
-          onClose={() => setDialog(null)}
-        >
+        <Modal title={tr("Export")} onClose={() => setDialog(null)}>
           <p className="modal-description">
-            {tr(
-              "Take your creation with you. Project files can be opened here again.",
-            )}
+            {tr("Download an image or editable backup.")}
           </p>
           <div className="export-options">
             <button
@@ -498,7 +501,7 @@ export function Studio({
               <ArrowDownToLine />
               <span>
                 <strong>{tr("Export PNG")}</strong>
-                <small>{tr("A shareable picture of your creation")}</small>
+                <small>{tr("Shareable image")}</small>
               </span>
               <ArrowRight size={17} />
             </button>
@@ -506,9 +509,7 @@ export function Studio({
               <Box />
               <span>
                 <strong>{tr("Save project file")}</strong>
-                <small>
-                  {tr("Editable grid, colors, and project details")}
-                </small>
+                <small>{tr("Editable backup")}</small>
               </span>
               <ArrowRight size={17} />
             </button>
@@ -516,7 +517,7 @@ export function Studio({
               <Grid2X2 />
               <span>
                 <strong>{tr("Material list")}</strong>
-                <small>{tr("Color names, SKUs, and bead quantities")}</small>
+                <small>{tr("Colors and bead counts")}</small>
               </span>
               <ArrowRight size={17} />
             </button>
@@ -532,14 +533,10 @@ export function Studio({
         </Modal>
       ) : null}
       {dialog === "settings" ? (
-        <Modal
-          title={tr("Make yourself at home.")}
-          onClose={() => setDialog(null)}
-        >
+        <Modal title={tr("Settings")} onClose={() => setDialog(null)}>
           <div className="settings-row">
             <div>
               <strong>{tr("Motion effects")}</strong>
-              <p>{tr("A little movement, at your pace.")}</p>
             </div>
             <select
               aria-label={tr("Motion effects")}
@@ -556,7 +553,6 @@ export function Studio({
           <div className="settings-row">
             <div>
               <strong>{tr("Soft sounds")}</strong>
-              <p>{tr("A tiny click for each finished stroke.")}</p>
             </div>
             <button
               className={`toggle ${sound ? "on" : ""}`}
@@ -571,7 +567,6 @@ export function Studio({
           <div className="settings-row">
             <div>
               <strong>{tr("Show pegs")}</strong>
-              <p>{tr("Your little guide to the grid.")}</p>
             </div>
             <button
               className={`toggle ${grid ? "on" : ""}`}
@@ -584,20 +579,15 @@ export function Studio({
             </button>
           </div>
           <div className="local-notice">
-            <Cloud size={19} />
+            <HardDrive size={19} />
             <p>
-              {tr(
-                "You’re creating as a guest. Your projects stay in this browser. Export a project file for a backup.",
-              )}
+              {tr("Saved in this browser. Export a backup to keep a copy.")}
             </p>
           </div>
         </Modal>
       ) : null}
       {dialog === "help" ? (
-        <Modal
-          title={tr("A few little pointers.")}
-          onClose={() => setDialog(null)}
-        >
+        <Modal title={tr("Help")} onClose={() => setDialog(null)}>
           <div className="shortcut-list">
             {[
               ["B", "Pencil"],
@@ -622,7 +612,7 @@ export function Studio({
           </div>
           <p className="muted small-copy">
             {tr(
-              "In Classic, click or drag to paint. In Interactive, take one bead from a box and tap a peg. Tap the same box or press Escape to put it back. Right-click to erase. Scroll to zoom. On touch screens, use two fingers to zoom and pan. The Move tool rotates your work in 3D view.",
+              "In Paint beads, click or drag to paint. In Pick & place, take one bead from a box and tap a peg. Tap the same box or press Escape to put it back. Right-click to erase. Scroll to zoom. On touch screens, use two fingers to zoom and pan. The Move tool rotates your work in 3D view.",
             )}
           </p>
           <p className="muted small-copy">
@@ -632,12 +622,9 @@ export function Studio({
         </Modal>
       ) : null}
       {dialog === "clear" ? (
-        <Modal
-          title={tr("A fresh little start?")}
-          onClose={() => setDialog(null)}
-        >
+        <Modal title={tr("Clear board?")} onClose={() => setDialog(null)}>
           <p className="modal-description">
-            {tr("Clear every bead from this board. You can always undo it.")}
+            {tr("Remove all beads? You can undo this.")}
           </p>
           <div className="dialog-actions">
             <button className="secondary" onClick={() => setDialog(null)}>

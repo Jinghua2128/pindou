@@ -50,12 +50,8 @@ export function ProjectLibrary() {
       <main className="library-main">
         <div className="library-heading">
           <div>
-            <h1>{tr("Good things, kept close.")}</h1>
-            <p>
-              {tr(
-                "Your little collection of creations. Saved right here, on this device.",
-              )}
-            </p>
+            <h1>{tr("My creations")}</h1>
+            <p>{tr("Saved on this device")}</p>
           </div>
           <Link className="primary" href="/create">
             <Plus size={18} />
@@ -68,7 +64,7 @@ export function ProjectLibrary() {
           </p>
         ) : null}
         {projects === null ? (
-          <p className="loading-copy">{tr("Finding your little things…")}</p>
+          <p className="loading-copy">{tr("Loading…")}</p>
         ) : projects.length ? (
           <div className="preset-grid">
             {projects.map((p) => (
@@ -136,11 +132,6 @@ export function ProjectLibrary() {
         ) : (
           <div className="empty-library">
             <h2>{tr("Nothing here yet.")}</h2>
-            <p>
-              {tr(
-                "That’s just another way of saying: room for something wonderful.",
-              )}
-            </p>
             <Link className="primary" href="/create">
               {tr("Create your first design")}
             </Link>
@@ -148,10 +139,7 @@ export function ProjectLibrary() {
         )}
       </main>
       {remove ? (
-        <Modal
-          title={tr("Let this little one go?")}
-          onClose={() => setRemove(null)}
-        >
+        <Modal title={tr("Delete project?")} onClose={() => setRemove(null)}>
           <p className="modal-description">
             {tr("Delete “")}
             {remove.name}

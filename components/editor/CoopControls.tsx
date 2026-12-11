@@ -147,7 +147,7 @@ export function CoopControls({ roomId }: { roomId?: string }) {
           aria-haspopup="dialog"
         >
           <Users size={17} />
-          <span>{tr("Better with a little company")}</span>
+          <span>{tr("Create together")}</span>
         </button>
       ) : (
         <div className="coop-bar">

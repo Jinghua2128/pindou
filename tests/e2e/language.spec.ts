@@ -28,9 +28,7 @@ test("language persists across reloads and navigation without changing artwork",
   const before = await artwork(page);
   await page.getByRole("button", { name: "切换到中文" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
-  await expect(
-    page.getByRole("heading", { name: "小小拼豆，由你创造。" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "工作室" })).toBeVisible();
   await expect(page.getByText("已保存到本机")).toBeVisible();
   await expect(
     page.getByRole("img", { name: "交互式 3D 拼豆板" }),
@@ -75,6 +73,8 @@ test("language switch stays usable on mobile and when storage is blocked", async
   await expect(page.getByText("保存失败，请导出保存作品")).toBeVisible();
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByText("保存失败，请导出保存作品")).toBeVisible();
+    await expect(page.getByRole("button", { name: "下载备份" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Switch to English" }),
     ).toBeVisible();
@@ -86,9 +86,7 @@ test("language switch stays usable on mobile and when storage is blocked", async
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "新建作品", exact: true }).click();
-  await expect(
-    page.getByRole("dialog", { name: "今天想做点什么？" }),
-  ).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "新建作品" })).toBeVisible();
   await page.getByRole("button", { name: "关闭对话框" }).click();
   await page.getByRole("button", { name: "Switch to English" }).click();
   await expect(
@@ -102,7 +100,7 @@ test("makers can share a room using different languages", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "切换到中文" }).click();
-  await page.getByRole("button", { name: "一起拼，更有趣" }).click();
+  await page.getByRole("button", { name: "一起创作" }).click();
   await page.getByLabel("你的名字", { exact: true }).fill("小林");
   await page.getByRole("button", { name: "创建共享拼豆桌" }).click();
   await expect(page).toHaveURL(/\/room\//);

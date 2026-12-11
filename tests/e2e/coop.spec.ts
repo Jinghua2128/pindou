@@ -54,7 +54,7 @@ test("two independent makers share beads, trays, spills, undo and reconnect", as
     .click();
   await expect(page).toHaveURL(/\/create\//);
   await page
-    .getByRole("button", { name: "Better with a little company", exact: true })
+    .getByRole("button", { name: "Create together", exact: true })
     .click();
   await page.getByLabel("Your name", { exact: true }).fill("Alex");
   await page
@@ -342,7 +342,7 @@ test("paste invitation, name entry, and unavailable calls stay clear on mobile",
   await page.goto("/");
   await expect(page).toHaveTitle(/PinDou/);
   await page
-    .getByRole("button", { name: "Better with a little company", exact: true })
+    .getByRole("button", { name: "Create together", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Open shared table", exact: true })
@@ -377,9 +377,7 @@ test("paste invitation, name entry, and unavailable calls stay clear on mobile",
     ),
   ).toBe(true);
   await page.goto("/");
-  await page
-    .getByRole("button", { name: "Better with a little company" })
-    .click();
+  await page.getByRole("button", { name: "Create together" }).click();
   await page
     .getByRole("button", { name: "Join a friend", exact: true })
     .click();

@@ -14,9 +14,9 @@ export function TemplateRail({
   return (
     <section className="template-rail">
       <div className="rail-heading">
-        <h2>{tr("Your next little obsession")}</h2>
+        <h2>{tr("Templates")}</h2>
         <Link href="/presets">
-          {tr("View all templates ")}
+          {tr("See all")}
           <ArrowRight size={17} />
         </Link>
       </div>
@@ -32,7 +32,6 @@ export function TemplateRail({
             </div>
             <span className="mini-copy">
               <strong>{tr(p.name)}</strong>
-              <small>{tr(p.description)}</small>
             </span>
             <span className="round-arrow">
               <ArrowRight size={16} />

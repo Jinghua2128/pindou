@@ -47,15 +47,12 @@ export function NewProject({
     router.push(`/create/${p.id}`);
   };
   return (
-    <Modal title={tr("What will you make today?")} onClose={onClose} wide>
-      <p className="modal-description">
-        {tr("There’s no right way to play. Just pick a place to start.")}
-      </p>
+    <Modal title={tr("New creation")} onClose={onClose} wide>
       <div className="new-project-grid">
         <div className="blank-project">
           <Grid2X2 size={28} />
-          <h3>{tr("A little blank canvas")}</h3>
-          <p>{tr("Something entirely yours, one bead at a time.")}</p>
+          <h3>{tr("Blank board")}</h3>
+
           <label>
             {tr("Project name")}
             <input
@@ -64,7 +61,7 @@ export function NewProject({
               maxLength={80}
             />
           </label>
-          <label>{tr("Choose your board")}</label>
+          <label>{tr("Board size")}</label>
           <div className="size-options">
             {[16, 24, 29, 32, 48].map((s) => (
               <button
@@ -86,7 +83,6 @@ export function NewProject({
             <Shapes />
             <span>
               <strong>{tr("Start with a template")}</strong>
-              <small>{tr("A little inspiration goes a long way.")}</small>
             </span>
             <ArrowRight size={17} />
           </button>
@@ -94,15 +90,13 @@ export function NewProject({
             <ImagePlus />
             <span>
               <strong>{tr("Image to beads")}</strong>
-              <small>{tr("Turn your own picture into a pattern.")}</small>
             </span>
             <ArrowRight size={17} />
           </button>
           <button onClick={() => start("daily")}>
             <Sun />
             <span>
-              <strong>{tr("Today’s tiny challenge")}</strong>
-              <small>{tr("Slow down. Follow a pattern.")}</small>
+              <strong>{tr("Daily pattern")}</strong>
             </span>
             <ArrowRight size={17} />
           </button>
@@ -110,7 +104,6 @@ export function NewProject({
             <Shuffle />
             <span>
               <strong>{tr("Surprise me")}</strong>
-              <small>{tr("Let a little serendipity in.")}</small>
             </span>
             <ArrowRight size={17} />
           </button>
