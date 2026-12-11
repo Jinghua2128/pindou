@@ -40,6 +40,11 @@ function beadGeometry() {
 }
 const temp = new THREE.Object3D();
 const tempColor = new THREE.Color();
+const boardHitHeight = 1.05;
+const boardHitPlane = new THREE.Plane(
+  new THREE.Vector3(0, 1, 0),
+  -boardHitHeight,
+);
 function Beads() {
   const width = useEditor((s) => s.project.width),
     height = useEditor((s) => s.project.height),
@@ -400,6 +405,7 @@ function Interaction() {
     painting = useRef(false),
     erasing = useRef(false),
     pointers = useRef(new Set<number>()),
+    hitPoint = useMemo(() => new THREE.Vector3(), []),
     geometry = useMemo(() => beadGeometry(), []);
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -419,8 +425,10 @@ function Interaction() {
     };
   }, []);
   const index = (e: ThreeEvent<PointerEvent>) => {
-    const x = Math.floor(e.point.x + width / 2),
-      y = Math.floor(e.point.z + height / 2);
+    // Pointer capture reuses the initial hit when the ray leaves the board.
+    if (!e.ray.intersectPlane(boardHitPlane, hitPoint)) return -1;
+    const x = Math.floor(hitPoint.x + width / 2),
+      y = Math.floor(hitPoint.z + height / 2);
     return x < 0 || x >= width || y < 0 || y >= height ? -1 : y * width + x;
   };
   const move = (e: ThreeEvent<PointerEvent>) => {
@@ -457,7 +465,7 @@ function Interaction() {
       </mesh>
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 1.05, 0]}
+        position={[0, boardHitHeight, 0]}
         visible={!fused}
         onPointerDown={(e) => {
           if (
@@ -571,7 +579,6 @@ function SharedPlayInteraction() {
     const ray = new THREE.Raycaster(),
       pointer = new THREE.Vector2(),
       hit = new THREE.Vector3();
-    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.05);
     const sample = (e: PointerEvent) => {
       const target = document.elementFromPoint(e.clientX, e.clientY);
       if (
@@ -586,7 +593,7 @@ function SharedPlayInteraction() {
       );
       ray.setFromCamera(pointer, camera);
       if (
-        !ray.ray.intersectPlane(plane, hit) ||
+        !ray.ray.intersectPlane(boardHitPlane, hit) ||
         Math.abs(hit.x) > 150 ||
         Math.abs(hit.z) > 150
       )

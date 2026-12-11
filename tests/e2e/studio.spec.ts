@@ -75,6 +75,68 @@ test("new 29 × 29 project, paint, erase, history, camera, autosave and export",
     "E2E little creation.pindou.json",
   );
 });
+test("a rectangle dragged past the pegboard keeps its perimeter as one stroke", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("New creation").click();
+  await page.getByLabel("Project name", { exact: true }).fill("Window frame");
+  await button("16 × 16").click();
+  await button("Start creating").click();
+  await expect(page).toHaveURL(/\/create\//);
+  await button("Paint beads").click();
+  await button("Top").click();
+  await page.waitForTimeout(1000);
+  await button("Rectangle (R)").click();
+  const canvas = page.locator("canvas");
+  await canvas.scrollIntoViewIfNeeded();
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.448, box.y + box.height * 0.375);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.552, box.y + box.height * 0.625, {
+    steps: 24,
+  });
+  await page.mouse.up();
+
+  const savedIndices = () =>
+    page.evaluate(() => {
+      const projects = JSON.parse(
+        localStorage.getItem("pindou.projects.v1") || "[]",
+      );
+      const project = projects.find(
+        (p: { id: string }) => p.id === localStorage.getItem("pindou.active"),
+      );
+      return (project?.cells || []).flatMap(
+        (cell: string | null, index: number) => (cell ? [index] : []),
+      ) as number[];
+    });
+  await expect
+    .poll(async () => (await savedIndices()).length)
+    .toBeGreaterThan(4);
+  const indices = await savedIndices();
+  const xs = indices.map((i) => i % 16),
+    ys = indices.map((i) => Math.floor(i / 16));
+  const left = Math.min(...xs),
+    right = Math.max(...xs);
+  const top = Math.min(...ys),
+    bottom = Math.max(...ys);
+  expect(right - left).toBeGreaterThan(1);
+  expect(bottom - top).toBeGreaterThan(1);
+  expect(bottom).toBe(15);
+  const perimeter = [];
+  for (let y = top; y <= bottom; y++)
+    for (let x = left; x <= right; x++)
+      if (x === left || x === right || y === top || y === bottom)
+        perimeter.push(y * 16 + x);
+  expect(indices).toEqual(perimeter);
+  await button("Undo").click();
+  await expect.poll(savedIndices).toEqual([]);
+  await button("Redo").click();
+  await expect.poll(savedIndices).toEqual(perimeter);
+});
 test("templates, fusion, physical copy pricing and saved designs", async ({
   page,
 }) => {
