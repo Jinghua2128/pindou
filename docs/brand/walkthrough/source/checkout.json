@@ -1,0 +1,27 @@
+{
+  "id": "checkout",
+  "file": "checkout.mp4",
+  "cues": [
+    {
+      "t": 0,
+      "en": "Choose two physical copies and review the S$43.12 test total.",
+      "zh": "选择两份实体拼豆，查看 S$43.12 的测试总价。"
+    },
+    {
+      "t": 4.68,
+      "en": "Enter the recipient’s address. Singapore delivery is S$4.",
+      "zh": "填写收件地址，新加坡配送费为 S$4。"
+    },
+    {
+      "t": 10.04,
+      "en": "Select Card and complete the payment with a Stripe test card.",
+      "zh": "选择银行卡，用 Stripe 测试卡完成付款。"
+    },
+    {
+      "t": 17.12,
+      "en": "This receipt comes from a separate, verified one-copy test order.",
+      "zh": "这张回执来自另一笔已验证的单份测试订单。"
+    }
+  ],
+  "end": 21.52
+}
