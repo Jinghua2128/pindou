@@ -17,4 +17,4 @@ The studio recorder opens isolated browser profiles, verifies the editing and fi
 
 The renderer uses the supplied checkout footage and cues in `source/`. It assembles H.264 video with burned-in captions, embeds chapter markers and decodes the entire MP4 before replacing the published files.
 
-The checkout excerpt records a genuine Stripe test payment for two fused bead pieces at S$43.12, including S$4 Singapore delivery. It ends with a separately verified one-piece test receipt for S$23.56. The transition is labelled in both languages. The shipping details and payment card are demonstration data.
+The checkout excerpt follows one public desktop order through the quantity change, Singapore address, Stripe sandbox payment and matching PinDou receipt. Two fused bead pieces total S$43.12 including S$4 delivery. All recipient and card details shown are test data.

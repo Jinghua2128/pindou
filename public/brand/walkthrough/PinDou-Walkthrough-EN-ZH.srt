@@ -144,21 +144,21 @@ Order copies opens the physical quote. Download its production brief.
 点击订购实体作品查看报价，也可以下载制作说明。
 
 30
-00:02:29,840 --> 00:02:34,520
+00:02:29,840 --> 00:02:33,760
 Choose two physical copies and review the S$43.12 test total.
 选择两份实体拼豆，查看 S$43.12 的测试总价。
 
 31
-00:02:34,520 --> 00:02:39,880
+00:02:33,760 --> 00:02:36,840
 Enter the recipient’s address. Singapore delivery is S$4.
 填写收件地址，新加坡配送费为 S$4。
 
 32
-00:02:39,880 --> 00:02:46,960
+00:02:36,840 --> 00:02:44,280
 Select Card and complete the payment with a Stripe test card.
 选择银行卡，用 Stripe 测试卡完成付款。
 
 33
-00:02:46,960 --> 00:02:51,320
-This receipt comes from a separate, verified one-copy test order.
-这张回执来自另一笔已验证的单份测试订单。
+00:02:44,280 --> 00:02:48,960
+The confirmed receipt shows both copies and the S$43.12 test total.
+付款确认后，回执显示两份拼豆及 S$43.12 的测试总额。
