@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "@/hooks/useI18n";
+
 import { newId } from "@/lib/id";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -11,7 +13,7 @@ import {
   Box,
   Check,
   CheckCheck,
-  Cloud,
+  HardDrive,
   Grid2X2,
   HelpCircle,
   Maximize,
@@ -42,6 +44,7 @@ import { createProject, type Preset } from "@/lib/presets";
 import { saveProject } from "@/lib/storage";
 import { exportBOM, exportPNG, exportProject } from "@/lib/export";
 import { reducedMotion } from "@/lib/motion";
+import type { Translator } from "@/lib/i18n";
 import {
   projectSchema,
   type CameraMode,
@@ -50,17 +53,20 @@ import {
 
 const BeadScene = dynamic(() => import("@/components/three/BeadScene"), {
   ssr: false,
-  loading: () => (
-    <div className="scene-loading">
-      <span />
-      <span />
-      <span />
-      <p>Setting out your little beads…</p>
-    </div>
-  ),
+  loading: function SceneLoading() {
+    const { tr } = useI18n();
+    return (
+      <div className="scene-loading">
+        <span />
+        <span />
+        <span />
+        <p>{tr("Loading studio…")}</p>
+      </div>
+    );
+  },
 });
 class SceneBoundary extends Component<
-  { children: ReactNode },
+  { children: ReactNode; tr: Translator },
   { error: boolean }
 > {
   state = { error: false };
@@ -68,15 +74,17 @@ class SceneBoundary extends Component<
     return { error: true };
   }
   render() {
+    const { tr } = this.props;
     return this.state.error ? (
       <div className="canvas-fallback">
-        <h3>The 3D table couldn’t open.</h3>
+        <h3>{tr("The 3D table couldn’t open.")}</h3>
         <p>
-          Try enabling hardware acceleration or reloading. You can still export
-          your project.
+          {tr(
+            "Try enabling hardware acceleration or reloading. You can still export your project.",
+          )}
         </p>
         <button className="secondary" onClick={() => location.reload()}>
-          Reload studio
+          {tr("Reload studio")}
         </button>
       </div>
     ) : (
@@ -95,12 +103,14 @@ export function Studio({
   roomId?: string;
   create?: boolean;
 }) {
+  const { tr } = useI18n();
   const router = useRouter(),
     { ready, saveState, offline, missing } = useEditorLifecycle(
-      projectId,
+      roomId ? `coop-${roomId}` : projectId,
       !!roomId,
     );
-  useCoop(roomId, ready);
+  const entryRoom = usePlay((s) => s.entryRoom);
+  useCoop(roomId, ready && (!roomId || entryRoom === roomId));
   const roomReady = usePlay((s) => s.hydrated);
   const roomStatus = usePlay((s) => s.status);
   const [dialog, setDialog] = useState<Dialog>(create ? "new" : null),
@@ -123,16 +133,11 @@ export function Studio({
     selection = useEditor((s) => s.selection);
   const count = project.cells.filter(Boolean).length,
     colors = new Set(project.cells.filter(Boolean)).size;
+  const saveFailed =
+    saveState.includes("failed") || saveState.includes("unavailable");
   useEffect(() => {
     if (!ready || reducedMotion()) return;
     const ctx = gsap.context(() => {
-      gsap.from(".studio-intro", { y: 10, opacity: 0, duration: 0.5 });
-      gsap.from(".workspace", {
-        y: 18,
-        opacity: 0,
-        duration: 0.65,
-        delay: 0.1,
-      });
       gsap.from(".template-rail", {
         y: 12,
         opacity: 0,
@@ -159,6 +164,7 @@ export function Studio({
       saveProject(useEditor.getState().project);
     } catch {}
     const p = createProject(preset.size, preset);
+    p.name = tr(preset.name);
     useEditor.getState().load(p);
     try {
       saveProject(p);
@@ -168,14 +174,15 @@ export function Studio({
   function fuse() {
     useEditor.getState().end();
     useEditor.getState().setCamera("top");
+    usePlay.setState({ held: null, hover: null, draggingTray: null });
     useEditor.setState({ fusing: true });
-    setFuseStage("A little warmth. A little magic.");
+    setFuseStage("Fusing…");
     fuseTimer.current = setTimeout(
       () => {
         useEditor.setState({ fusing: false, fused: true, tool: "hand" });
         useEditor.getState().setCamera("iso");
         setFuseStage("");
-        setToast("Made by you. Every single little bead.");
+        setToast("Fused. You can keep editing anytime.");
       },
       reducedMotion() ? 250 : 2500,
     );
@@ -205,260 +212,267 @@ export function Studio({
       <>
         <Header />
         <main className="empty-page">
-          <h1>This little creation isn’t on this device.</h1>
-          <p>Guest projects are saved in the browser where you made them.</p>
+          <h1>{tr("This little creation isn’t on this device.")}</h1>
+          <p>
+            {tr("Guest projects are saved in the browser where you made them.")}
+          </p>
           <Link className="primary" href="/account/projects">
-            Open my creations <ArrowRight size={17} />
+            {tr("Open my creations ")}
+            <ArrowRight size={17} />
           </Link>
         </main>
       </>
     );
   return (
-    <div ref={root}>
+    <div ref={root} className="studio-page">
       <Header onSettings={() => setDialog("settings")} />
       <main className="studio-main">
         <div className="studio-intro">
-          <div>
-            <h1>Little things, made by you.</h1>
-            <p>A little color. A little patience. Something entirely yours.</p>
+          <h1>{tr("Studio")}</h1>
+          <div className="studio-actions">
+            {!roomId && <CoopControls />}
+            <button
+              className="primary new-button"
+              aria-label={tr("New creation")}
+              onClick={() => setDialog("new")}
+            >
+              <Plus size={21} />
+              <span>{tr("New")}</span>
+            </button>
           </div>
-          <button
-            className="primary new-button"
-            aria-label="New creation"
-            onClick={() => setDialog("new")}
-          >
-            <Plus size={21} />
-            <span>New creation</span>
-          </button>
         </div>
         {offline ? (
           <div className="offline-notice">
             <WifiOff size={16} />
-            You’re offline. Your work is saved on this device.
+            {tr("You’re offline. Your work is saved on this device.")}
           </div>
         ) : null}
-        <CoopControls roomId={roomId} />
+        {roomId && <CoopControls roomId={roomId} />}
+        {saveFailed && (
+          <div className="save-warning" role="alert">
+            <span>{tr(saveState)}</span>
+            <button
+              className="secondary"
+              onClick={() => exportProject(project)}
+            >
+              <ArrowDownToLine size={16} />
+              {tr("Download backup")}
+            </button>
+          </div>
+        )}
         <div className="workspace">
-          <section
-            className={`craft-table ${fusing ? "is-fusing" : ""} ${fused ? "is-fused" : ""}`}
-            aria-label="Bead creation workspace"
-          >
-            <div className="canvas-header">
-              <div className="project-title">
-                {rename ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      useEditor.getState().rename(name);
-                      setRename(false);
-                    }}
-                  >
-                    <input
-                      aria-label="Project name"
-                      autoFocus
-                      value={name}
-                      maxLength={80}
-                      onChange={(e) => setName(e.target.value)}
-                      onBlur={() => {
+          <div className="board-column">
+            <section
+              className={`craft-table ${fusing ? "is-fusing" : ""} ${fused ? "is-fused" : ""}`}
+              aria-label={tr("Bead creation workspace")}
+            >
+              <div className="canvas-header">
+                <div className="project-title">
+                  {rename ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
                         useEditor.getState().rename(name);
                         setRename(false);
                       }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Escape") setRename(false);
+                    >
+                      <input
+                        aria-label={tr("Project name")}
+                        autoFocus
+                        value={name}
+                        maxLength={80}
+                        onChange={(e) => setName(e.target.value)}
+                        onBlur={() => {
+                          useEditor.getState().rename(name);
+                          setRename(false);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") setRename(false);
+                        }}
+                      />
+                    </form>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setName(project.name);
+                        setRename(true);
                       }}
-                    />
-                  </form>
-                ) : (
+                      title={tr("Rename project")}
+                    >
+                      <strong>{project.name}</strong>
+                      <Pencil size={15} />
+                    </button>
+                  )}
+                  {!saveFailed && (
+                    <span className="save-state" aria-live="polite">
+                      <HardDrive size={18} />
+                      <span>{tr(saveState)}</span>
+                    </span>
+                  )}
+                </div>
+                <div className="canvas-actions">
                   <button
-                    onClick={() => {
-                      setName(project.name);
-                      setRename(true);
-                    }}
-                    title="Rename project"
+                    className="icon-button"
+                    aria-label={tr("Undo")}
+                    title={tr("Undo (⌘ / Ctrl Z)")}
+                    disabled={!past.length || fusing}
+                    onClick={() => useEditor.getState().undo()}
                   >
-                    <strong>{project.name}</strong>
-                    <Pencil size={15} />
+                    <Undo2 size={20} />
                   </button>
+                  <button
+                    className="icon-button"
+                    aria-label={tr("Redo")}
+                    title={tr("Redo (⌘ / Ctrl Shift Z)")}
+                    disabled={!future.length || fusing}
+                    onClick={() => useEditor.getState().redo()}
+                  >
+                    <Redo2 size={20} />
+                  </button>
+                  <span className="action-divider" />
+                  <button
+                    className="secondary export-button"
+                    aria-label={tr("Export")}
+                    onClick={() => setDialog("export")}
+                  >
+                    <ArrowDownToLine size={17} />
+                    <span>{tr("Export")}</span>
+                  </button>
+                </div>
+              </div>
+              <div
+                className="scene-container"
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                {ready ? (
+                  <SceneBoundary tr={tr}>
+                    <BeadScene />
+                  </SceneBoundary>
+                ) : (
+                  <div className="scene-loading">
+                    <span />
+                    <span />
+                    <span />
+                    <p>{tr("Loading studio…")}</p>
+                  </div>
                 )}
-                <span
-                  className={`save-state ${saveState.includes("failed") ? "error-copy" : ""}`}
-                  aria-live="polite"
-                >
-                  <Cloud size={18} />
-                  <span>{saveState}</span>
-                </span>
               </div>
-              <div className="canvas-actions">
-                <button
-                  className="icon-button"
-                  aria-label="Undo"
-                  title="Undo (⌘ / Ctrl Z)"
-                  disabled={!past.length || fusing}
-                  onClick={() => useEditor.getState().undo()}
-                >
-                  <Undo2 size={20} />
-                </button>
-                <button
-                  className="icon-button"
-                  aria-label="Redo"
-                  title="Redo (⌘ / Ctrl Shift Z)"
-                  disabled={!future.length || fusing}
-                  onClick={() => useEditor.getState().redo()}
-                >
-                  <Redo2 size={20} />
-                </button>
-                <span className="action-divider" />
-                <button
-                  className="secondary export-button"
-                  aria-label="Export"
-                  onClick={() => setDialog("export")}
-                >
-                  <ArrowDownToLine size={17} />
-                  <span>Export</span>
-                </button>
-              </div>
-            </div>
-            <div
-              className="scene-container"
-              onContextMenu={(e) => e.preventDefault()}
-            >
-              {ready ? (
-                <SceneBoundary>
-                  <BeadScene />
-                </SceneBoundary>
-              ) : (
-                <div className="scene-loading">
-                  <span />
-                  <span />
-                  <span />
-                  <p>Setting out your little beads…</p>
+              {roomId && !roomReady && (
+                <div className="room-loading" role="status">
+                  <strong>{tr(roomStatus)}</strong>
+                  <p>{tr("Your shared board will appear here.")}</p>
                 </div>
               )}
-            </div>
-            {roomId && !roomReady && (
-              <div className="room-loading" role="status">
-                <strong>{roomStatus}</strong>
-                <p>Your shared board will appear here.</p>
-              </div>
-            )}
-            <Toolbar onClear={() => setDialog("clear")} />
-            <div className="desk-note note-top">
-              Good things
-              <br />
-              take shape. <span>♡</span>
-            </div>
-            <div className="desk-note note-bottom">
-              Beads today,
-              <br />
-              happy little
-              <br />
-              things tomorrow.<span> ↗</span>
-            </div>
-            {fusing ? (
-              <div className="fuse-overlay">
-                <div className="heat-sweep" />
-                <span>
-                  <Sparkles size={21} />
-                  {fuseStage}
-                </span>
-              </div>
-            ) : null}
-            {fused ? (
-              <div className="finished-badge">
-                <CheckCheck size={17} />
-                Freshly fused{" "}
-                <button
-                  onClick={() => {
-                    useEditor.setState({ fused: false, tool: "pencil" });
-                  }}
-                >
-                  Keep creating <Pencil size={13} />
-                </button>
-              </div>
-            ) : null}
-            {selection ? (
-              <div className="selection-hint">
-                Use arrow keys to move your selection{" "}
-                <button
-                  onClick={() => useEditor.setState({ selection: null })}
-                  aria-label="Clear selection"
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            ) : null}
-            <div className="canvas-bottom">
-              <span className="grid-caption">
-                {project.width} × {project.height} pegboard
-              </span>
-              <div className="view-controls" aria-label="Camera view">
-                {(
-                  [
-                    { id: "top", label: "Top", Icon: Grid2X2 },
-                    { id: "iso", label: "Isometric", Icon: Box },
-                    { id: "3d", label: "3D", Icon: Maximize },
-                  ] as const
-                ).map(({ id, label, Icon }) => (
+              <Toolbar onClear={() => setDialog("clear")} />
+              {fusing ? (
+                <div className="fuse-overlay">
+                  <div className="heat-sweep" />
+                  <span>
+                    <Sparkles size={21} />
+                    {tr(fuseStage)}
+                  </span>
+                </div>
+              ) : null}
+              {fused ? (
+                <div className="finished-badge">
+                  <CheckCheck size={17} />
+                  {tr("Freshly fused")}{" "}
                   <button
-                    key={id}
-                    aria-pressed={camera === id}
-                    className={camera === id ? "selected" : ""}
-                    onClick={() =>
-                      useEditor.getState().setCamera(id as CameraMode)
-                    }
+                    onClick={() => {
+                      useEditor.setState((s) => ({
+                        fused: false,
+                        tool: s.placement === "interactive" ? "grab" : "pencil",
+                      }));
+                    }}
                   >
-                    <Icon size={17} />
-                    <span>{label}</span>
+                    {tr("Keep creating ")}
+                    <Pencil size={13} />
                   </button>
-                ))}
+                </div>
+              ) : null}
+              {selection ? (
+                <div className="selection-hint">
+                  {tr("Use arrow keys to move your selection")}{" "}
+                  <button
+                    onClick={() => useEditor.setState({ selection: null })}
+                    aria-label={tr("Clear selection")}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ) : null}
+              <div className="canvas-bottom">
+                <span className="grid-caption">
+                  {project.width} × {project.height}
+                  {tr(" pegboard")}
+                </span>
+                <div className="view-controls" aria-label={tr("Camera view")}>
+                  {(
+                    [
+                      { id: "top", label: "Top", Icon: Grid2X2 },
+                      { id: "iso", label: "Isometric", Icon: Box },
+                      { id: "3d", label: "3D", Icon: Maximize },
+                    ] as const
+                  ).map(({ id, label, Icon }) => (
+                    <button
+                      key={id}
+                      aria-label={tr(label)}
+                      title={tr(label)}
+                      aria-pressed={camera === id}
+                      className={camera === id ? "selected" : ""}
+                      onClick={() =>
+                        useEditor.getState().setCamera(id as CameraMode)
+                      }
+                    >
+                      <Icon size={17} />
+                      <span>{tr(id === "iso" ? "Angle" : label)}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="zoom-controls">
+                  <button
+                    aria-label={tr("Zoom out")}
+                    onClick={() => useEditor.getState().setZoom(zoom - 15)}
+                  >
+                    <Minus size={16} />
+                  </button>
+                  <button
+                    className="zoom-value"
+                    title={tr("Reset camera and zoom")}
+                    onClick={() => {
+                      useEditor.getState().setZoom(100);
+                      useEditor.getState().setCamera("iso");
+                    }}
+                  >
+                    {zoom}%
+                  </button>
+                  <button
+                    aria-label={tr("Zoom in")}
+                    onClick={() => useEditor.getState().setZoom(zoom + 15)}
+                  >
+                    <Plus size={16} />
+                  </button>
+                </div>
               </div>
-              <div className="zoom-controls">
-                <button
-                  aria-label="Zoom out"
-                  onClick={() => useEditor.getState().setZoom(zoom - 15)}
-                >
-                  <Minus size={16} />
-                </button>
-                <button
-                  className="zoom-value"
-                  title="Reset camera and zoom"
-                  onClick={() => {
-                    useEditor.getState().setZoom(100);
-                    useEditor.getState().setCamera("iso");
-                  }}
-                >
-                  {zoom}%
-                </button>
-                <button
-                  aria-label="Zoom in"
-                  onClick={() => useEditor.getState().setZoom(zoom + 15)}
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
-            </div>
-          </section>
+            </section>
+            <PlayTable shared={!!roomId} />
+          </div>
           <Palette onFuse={fuse} onReal={() => setDialog("order")} />
         </div>
-        <PlayTable />
         <div className="workspace-status">
           <span>
             <i />
-            {count} beads <span className="status-dot">·</span> {colors} colors{" "}
-            <span className="status-dot">·</span> A little joy in progress
+            {count}
+            {tr(" beads ")}
+            <span className="status-dot">·</span> {colors}
+            {tr(" colors")}
           </span>
           <button onClick={() => setDialog("help")}>
             <HelpCircle size={14} />
-            Shortcuts & tips
+            {tr("Shortcuts & tips")}
           </button>
         </div>
         <TemplateRail onChoose={choose} />
-        <footer className="studio-footer">
-          <span>Made of little things. Made by you.</span>
-          <span>
-            pindou studio <span>✳</span>
-          </span>
-        </footer>
       </main>
       {dialog === "new" ? (
         <NewProject
@@ -473,12 +487,9 @@ export function Studio({
         <OrderPreview onClose={() => setDialog(null)} />
       ) : null}
       {dialog === "export" ? (
-        <Modal
-          title="Keep a little piece of this."
-          onClose={() => setDialog(null)}
-        >
+        <Modal title={tr("Export")} onClose={() => setDialog(null)}>
           <p className="modal-description">
-            Take your creation with you. Project files can be opened here again.
+            {tr("Download an image or editable backup.")}
           </p>
           <div className="export-options">
             <button
@@ -489,30 +500,30 @@ export function Studio({
             >
               <ArrowDownToLine />
               <span>
-                <strong>Export PNG</strong>
-                <small>A shareable picture of your creation</small>
+                <strong>{tr("Export PNG")}</strong>
+                <small>{tr("Shareable image")}</small>
               </span>
               <ArrowRight size={17} />
             </button>
             <button onClick={() => exportProject(project)}>
               <Box />
               <span>
-                <strong>Save project file</strong>
-                <small>Editable grid, colors, and project details</small>
+                <strong>{tr("Save project file")}</strong>
+                <small>{tr("Editable backup")}</small>
               </span>
               <ArrowRight size={17} />
             </button>
             <button onClick={() => exportBOM(project)}>
               <Grid2X2 />
               <span>
-                <strong>Material list</strong>
-                <small>Color names, SKUs, and bead quantities</small>
+                <strong>{tr("Material list")}</strong>
+                <small>{tr("Colors and bead counts")}</small>
               </span>
               <ArrowRight size={17} />
             </button>
           </div>
           <label className="import-file">
-            Open a project file
+            {tr("Open a project file")}
             <input
               type="file"
               accept=".json"
@@ -522,33 +533,31 @@ export function Studio({
         </Modal>
       ) : null}
       {dialog === "settings" ? (
-        <Modal title="Make yourself at home." onClose={() => setDialog(null)}>
+        <Modal title={tr("Settings")} onClose={() => setDialog(null)}>
           <div className="settings-row">
             <div>
-              <strong>Motion effects</strong>
-              <p>A little movement, at your pace.</p>
+              <strong>{tr("Motion effects")}</strong>
             </div>
             <select
-              aria-label="Motion effects"
+              aria-label={tr("Motion effects")}
               value={motion}
               onChange={(e) =>
                 useEditor.getState().setMotion(e.target.value as MotionMode)
               }
             >
-              <option value="full">Full</option>
-              <option value="reduced">Reduced</option>
-              <option value="minimal">Minimal</option>
+              <option value="full">{tr("Full")}</option>
+              <option value="reduced">{tr("Reduced")}</option>
+              <option value="minimal">{tr("Minimal")}</option>
             </select>
           </div>
           <div className="settings-row">
             <div>
-              <strong>Soft sounds</strong>
-              <p>A tiny click for each finished stroke.</p>
+              <strong>{tr("Soft sounds")}</strong>
             </div>
             <button
               className={`toggle ${sound ? "on" : ""}`}
               role="switch"
-              aria-label="Soft sounds"
+              aria-label={tr("Soft sounds")}
               aria-checked={sound}
               onClick={() => useEditor.setState({ sound: !sound })}
             >
@@ -557,13 +566,12 @@ export function Studio({
           </div>
           <div className="settings-row">
             <div>
-              <strong>Show pegs</strong>
-              <p>Your little guide to the grid.</p>
+              <strong>{tr("Show pegs")}</strong>
             </div>
             <button
               className={`toggle ${grid ? "on" : ""}`}
               role="switch"
-              aria-label="Show pegs"
+              aria-label={tr("Show pegs")}
               aria-checked={grid}
               onClick={() => useEditor.setState({ grid: !grid })}
             >
@@ -571,16 +579,15 @@ export function Studio({
             </button>
           </div>
           <div className="local-notice">
-            <Cloud size={19} />
+            <HardDrive size={19} />
             <p>
-              You’re creating as a guest. Your projects stay in this browser.
-              Export a project file for a backup.
+              {tr("Saved in this browser. Export a backup to keep a copy.")}
             </p>
           </div>
         </Modal>
       ) : null}
       {dialog === "help" ? (
-        <Modal title="A few little pointers." onClose={() => setDialog(null)}>
+        <Modal title={tr("Help")} onClose={() => setDialog(null)}>
           <div className="shortcut-list">
             {[
               ["B", "Pencil"],
@@ -598,30 +605,30 @@ export function Studio({
               ["1 / 2 / 3", "Top / isometric / 3D"],
             ].map(([key, label]) => (
               <div key={key}>
-                <span>{label}</span>
+                <span>{tr(label)}</span>
                 <kbd>{key}</kbd>
               </div>
             ))}
           </div>
           <p className="muted small-copy">
-            Click or drag to paint. Right-click to erase. Scroll to zoom. On
-            touch screens, use two fingers to zoom and pan. The Move tool
-            rotates your work in 3D view.
+            {tr(
+              "In Paint beads, click or drag to paint. In Pick & place, take one bead from a box and tap a peg. Tap the same box or press Escape to put it back. Right-click to erase. Scroll to zoom. On touch screens, use two fingers to zoom and pan. The Move tool rotates your work in 3D view.",
+            )}
           </p>
           <p className="muted small-copy">
-            For keyboard placement, use the accessible grid below.
+            {tr("For keyboard placement, use the accessible grid below.")}
           </p>
           <KeyboardGrid />
         </Modal>
       ) : null}
       {dialog === "clear" ? (
-        <Modal title="A fresh little start?" onClose={() => setDialog(null)}>
+        <Modal title={tr("Clear board?")} onClose={() => setDialog(null)}>
           <p className="modal-description">
-            Clear every bead from this board. You can always undo it.
+            {tr("Remove all beads? You can undo this.")}
           </p>
           <div className="dialog-actions">
             <button className="secondary" onClick={() => setDialog(null)}>
-              Keep creating
+              {tr("Keep creating")}
             </button>
             <button
               className="primary"
@@ -630,7 +637,7 @@ export function Studio({
                 setDialog(null);
               }}
             >
-              Clear board
+              {tr("Clear board")}
             </button>
           </div>
         </Modal>
@@ -638,13 +645,14 @@ export function Studio({
       {toast ? (
         <div className="toast" role="status">
           <Check size={17} />
-          {toast}
+          {tr(toast)}
         </div>
       ) : null}
     </div>
   );
 }
 function KeyboardGrid() {
+  const { tr } = useI18n();
   const [x, setX] = useState(1),
     [y, setY] = useState(1);
   const width = useEditor((s) => s.project.width),
@@ -652,7 +660,7 @@ function KeyboardGrid() {
   return (
     <div className="keyboard-placement">
       <label>
-        Column
+        {tr("Column")}
         <input
           type="number"
           min={1}
@@ -664,7 +672,7 @@ function KeyboardGrid() {
         />
       </label>
       <label>
-        Row
+        {tr("Row")}
         <input
           type="number"
           min={1}
@@ -694,7 +702,7 @@ function KeyboardGrid() {
           useEditor.getState().end();
         }}
       >
-        Use selected tool
+        {tr("Use selected tool")}
       </button>
     </div>
   );

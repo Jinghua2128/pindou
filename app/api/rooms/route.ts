@@ -7,9 +7,18 @@ export async function POST(request: Request) {
   try {
     const { project, toys } = createRoomSchema.parse(await roomBody(request));
     const id = createRoom(project, toys);
-    const url = new URL(request.url);
-    // A localhost link cannot open on a friend's device. Offer this host's LAN address.
-    if (["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
+    const configuredUrl = process.env.NEXT_PUBLIC_APP_URL;
+    const url = new URL(
+      configuredUrl && new URL(configuredUrl).protocol === "https:"
+        ? configuredUrl
+        : request.url,
+    );
+    // Loopback and wildcard listen addresses cannot take a friend to this device.
+    if (
+      ["localhost", "127.0.0.1", "[::1]", "0.0.0.0", "[::]"].includes(
+        url.hostname,
+      )
+    ) {
       const lan = Object.values(networkInterfaces())
         .flat()
         .find(
@@ -19,7 +28,7 @@ export async function POST(request: Request) {
             n.family === "IPv4" &&
             /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address),
         );
-      if (lan) url.hostname = lan.address;
+      url.hostname = lan?.address ?? "localhost";
     }
     url.pathname = `/room/${id}`;
     url.search = "";

@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "@/hooks/useI18n";
+
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 export function Modal({
@@ -12,11 +14,25 @@ export function Modal({
   children: ReactNode;
   wide?: boolean;
 }) {
+  const { tr } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const el = ref.current;
-    el?.showModal();
-    return () => el?.close();
+    const el = ref.current!;
+    const viewport = window.visualViewport;
+    function fitViewport() {
+      if (!viewport) return;
+      el.style.setProperty("--visible-height", `${viewport.height}px`);
+      el.style.setProperty("--visible-top", `${viewport.offsetTop}px`);
+    }
+    fitViewport();
+    el.showModal();
+    viewport?.addEventListener("resize", fitViewport);
+    viewport?.addEventListener("scroll", fitViewport);
+    return () => {
+      viewport?.removeEventListener("resize", fitViewport);
+      viewport?.removeEventListener("scroll", fitViewport);
+      el.close();
+    };
   }, []);
   return (
     <dialog
@@ -33,7 +49,7 @@ export function Modal({
           <h2>{title}</h2>
           <button
             className="icon-button"
-            aria-label="Close dialog"
+            aria-label={tr("Close dialog")}
             onClick={onClose}
           >
             <X size={21} />

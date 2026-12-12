@@ -40,7 +40,7 @@ Warm, playful and specific. “Pick a color.” “Pull up a chair.” “One mo
 
 Use ivory tabletops, hollow plastic beads, soft shadows and generous space. Original frog, daisy and heart motifs fit the identity. The campaign scene is AI-generated illustration, not a product photograph. The separate Pocket frog SVG derives from the application's actual starter pattern.
 
-Do not present the current prototype as a worldwide live service or a physical-product shop. Co-op requires a reachable running server; the commerce flow currently provides estimates and production briefs.
+Do not present the current prototype as a worldwide live service or a physical-product shop. Co-op requires a reachable running server; the physical-copy pilot uses test payments, estimated SGD prices and Singapore test addresses. PinDou’s owner reviews the orders.
 
 ## Files and editing
 

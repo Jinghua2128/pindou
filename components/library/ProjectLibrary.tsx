@@ -1,4 +1,6 @@
 "use client";
+import { useI18n } from "@/hooks/useI18n";
+
 import { newId } from "@/lib/id";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -10,6 +12,7 @@ import { deleteProject, readProjects, saveProject } from "@/lib/storage";
 import { exportProject } from "@/lib/export";
 import type { BeadProject } from "@/types/project";
 export function ProjectLibrary() {
+  const { tr, locale } = useI18n();
   const [projects, setProjects] = useState<BeadProject[] | null>(null),
     [error, setError] = useState(""),
     [remove, setRemove] = useState<BeadProject | null>(null);
@@ -47,24 +50,21 @@ export function ProjectLibrary() {
       <main className="library-main">
         <div className="library-heading">
           <div>
-            <h1>Good things, kept close.</h1>
-            <p>
-              Your little collection of creations. Saved right here, on this
-              device.
-            </p>
+            <h1>{tr("My creations")}</h1>
+            <p>{tr("Saved on this device")}</p>
           </div>
           <Link className="primary" href="/create">
             <Plus size={18} />
-            New creation
+            {tr("New creation")}
           </Link>
         </div>
         {error ? (
           <p className="error-copy" role="alert">
-            {error}
+            {tr(error)}
           </p>
         ) : null}
         {projects === null ? (
-          <p className="loading-copy">Finding your little things…</p>
+          <p className="loading-copy">{tr("Loading…")}</p>
         ) : projects.length ? (
           <div className="preset-grid">
             {projects.map((p) => (
@@ -79,41 +79,46 @@ export function ProjectLibrary() {
                 <div className="preset-info">
                   <h2>{p.name}</h2>
                   <p>
-                    {p.cells.filter(Boolean).length} beads · {p.width} ×{" "}
-                    {p.height} board
+                    {p.cells.filter(Boolean).length}
+                    {tr(" beads · ")}
+                    {p.width} × {p.height}
+                    {tr(" board")}
                     <br />
-                    Saved{" "}
-                    {new Date(p.updatedAt).toLocaleDateString("en-SG", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
+                    {tr("Saved")}{" "}
+                    {new Date(p.updatedAt).toLocaleDateString(
+                      locale === "zh-CN" ? "zh-SG" : "en-SG",
+                      {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      },
+                    )}
                   </p>
                   <div className="project-card-actions">
                     <Link className="secondary" href={`/create/${p.id}`}>
-                      Keep creating
+                      {tr("Keep creating")}
                     </Link>
                     <div>
                       <button
                         className="icon-button"
-                        title="Duplicate project"
-                        aria-label={`Duplicate ${p.name}`}
+                        title={tr("Duplicate project")}
+                        aria-label={tr("Duplicate {0}", { 0: p.name })}
                         onClick={() => duplicate(p)}
                       >
                         <Copy size={15} />
                       </button>
                       <button
                         className="icon-button"
-                        title="Export project"
-                        aria-label={`Export ${p.name}`}
+                        title={tr("Export project")}
+                        aria-label={tr("Export {0}", { 0: p.name })}
                         onClick={() => exportProject(p)}
                       >
                         <Download size={15} />
                       </button>
                       <button
                         className="icon-button"
-                        title="Delete project"
-                        aria-label={`Delete ${p.name}`}
+                        title={tr("Delete project")}
+                        aria-label={tr("Delete {0}", { 0: p.name })}
                         onClick={() => setRemove(p)}
                       >
                         <Trash2 size={15} />
@@ -126,25 +131,25 @@ export function ProjectLibrary() {
           </div>
         ) : (
           <div className="empty-library">
-            <h2>Nothing here yet.</h2>
-            <p>
-              That’s just another way of saying: room for something wonderful.
-            </p>
+            <h2>{tr("Nothing here yet.")}</h2>
             <Link className="primary" href="/create">
-              Create your first design
+              {tr("Create your first design")}
             </Link>
           </div>
         )}
       </main>
       {remove ? (
-        <Modal title="Let this little one go?" onClose={() => setRemove(null)}>
+        <Modal title={tr("Delete project?")} onClose={() => setRemove(null)}>
           <p className="modal-description">
-            Delete “{remove.name}” from this browser? Export a backup first if
-            you’d like to keep it.
+            {tr("Delete “")}
+            {remove.name}
+            {tr(
+              "” from this browser? Export a backup first if you’d like to keep it.",
+            )}
           </p>
           <div className="dialog-actions">
             <button className="secondary" onClick={() => exportProject(remove)}>
-              Export backup
+              {tr("Export backup")}
             </button>
             <button
               className="primary"
@@ -158,7 +163,7 @@ export function ProjectLibrary() {
                 }
               }}
             >
-              Delete project
+              {tr("Delete project")}
             </button>
           </div>
         </Modal>

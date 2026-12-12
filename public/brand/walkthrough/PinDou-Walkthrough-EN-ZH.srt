@@ -1,0 +1,164 @@
+1
+00:00:03,200 --> 00:00:09,400
+Choose a pattern from the template library.
+从模板库挑选一个喜欢的图案。
+
+2
+00:00:09,400 --> 00:00:16,280
+Follow the guide one bead at a time, or edit the complete pattern.
+可以按底图逐颗拼，也可以直接修改完整图案。
+
+3
+00:00:16,280 --> 00:00:23,400
+Start a daily pattern to follow its guide, or pick Surprise me.
+「每日图案」提供跟拼底图，也可以让系统随机挑选。
+
+4
+00:00:23,400 --> 00:00:26,520
+Turn an image into a bead pattern.
+也可以从图片开始，生成拼豆图案。
+
+5
+00:00:26,520 --> 00:00:32,120
+Choose the board size and the number of colours.
+选择拼豆板尺寸和颜色数量，查看转换效果。
+
+6
+00:00:32,120 --> 00:00:37,720
+Start a blank board for freehand drawing.
+新建空白拼豆板，自由绘制。
+
+7
+00:00:37,720 --> 00:00:43,800
+Draw a frame with Rectangle, then fill its centre.
+用矩形工具画边框，再用填充工具为中心上色。
+
+8
+00:00:43,800 --> 00:00:50,880
+Use Line and Pencil to add details. Mirror repeats your strokes.
+用直线和画笔添加细节，镜像可同步绘制两侧。
+
+9
+00:00:50,880 --> 00:00:55,400
+Sample a colour, erase a bead, and try Undo and Redo.
+吸取已有颜色、擦除一颗拼豆，也可以撤销和重做。
+
+10
+00:00:55,400 --> 00:00:59,240
+Select an area and move it with the arrow keys.
+框选区域，按方向键移动。
+
+11
+00:00:59,240 --> 00:01:05,440
+Switch to 3D, rotate the board and adjust the zoom.
+切换 3D 视角，旋转拼豆板并调整缩放。
+
+12
+00:01:05,440 --> 00:01:09,720
+Add a colour box. Pick up a bead and tap a peg to place it.
+添加一个颜色盒，取出一颗拼豆，再点板上的位置放下。
+
+13
+00:01:09,720 --> 00:01:15,120
+Move a box by its handle. Shake it to spill beads, then tidy up.
+拖动把手可以移动豆盒，快速晃动会洒出拼豆，点击整理即可清理。
+
+14
+00:01:15,120 --> 00:01:23,800
+Try a new belly colour and undo it to keep the original frog.
+为青蛙试换肚皮颜色，再撤销，保留原来的配色。
+
+15
+00:01:23,800 --> 00:01:27,040
+Switch between English and Chinese. Your design stays on the board.
+中英文界面可以随时切换，作品会保留在拼豆板上。
+
+16
+00:01:27,040 --> 00:01:30,880
+Your work saves on this device. Open it again in My creations.
+作品会自动保存在本机，可以从「我的作品」重新打开。
+
+17
+00:01:30,880 --> 00:01:37,720
+Review bead counts. Download the pattern, editable file and materials list.
+查看用豆数量，导出图案、可编辑作品文件和材料清单。
+
+18
+00:01:37,720 --> 00:01:44,080
+Set motion, sound and peg visibility. The help menu lists shortcuts.
+在设置中调整动态效果、音效和板钉显示；帮助里有快捷键。
+
+19
+00:01:44,080 --> 00:01:46,560
+Reopen an exported project file to edit a new copy.
+重新导入已导出的作品文件，就能继续编辑一份新副本。
+
+20
+00:01:46,560 --> 00:01:51,360
+Rename your copy. Clear its board, then undo to bring it back.
+给副本改名。清空拼豆板后，也可以撤销以恢复作品。
+
+21
+00:01:51,360 --> 00:01:54,440
+Open a shared table and send its invitation link to a friend.
+创建共享拼豆桌，把邀请链接发给朋友。
+
+22
+00:01:54,440 --> 00:01:59,960
+Your friend joins in a separate browser. Both makers share one board.
+朋友在自己的浏览器加入，两个人可以一起拼同一块板。
+
+23
+00:01:59,960 --> 00:02:07,160
+Alex places a bead. Lin sees it live on the same design.
+Alex 放上一颗豆，Lin 的拼豆板也会同步更新。
+
+24
+00:02:07,160 --> 00:02:09,880
+Leave the table with a saved copy of the design.
+离开共享桌时，保存一份自己的作品。
+
+25
+00:02:09,880 --> 00:02:14,680
+Meet Artisan’s Nest, PinDou’s physical retail collaborator in Singapore.
+认识 Artisan’s Nest，PinDou 在新加坡的实体零售合作伙伴。
+
+26
+00:02:14,680 --> 00:02:17,240
+Find the shop at Far East Plaza. PinDou handles the current test orders.
+门店位于远东商业中心，目前测试订单由 PinDou 处理。
+
+27
+00:02:17,240 --> 00:02:22,520
+Fuse the design to see a digital preview of its finished surface.
+点击熨烫，预览拼豆熔合后的数字效果。
+
+28
+00:02:22,520 --> 00:02:27,080
+Keep creating to change the design, then fuse it again.
+可以回到编辑模式调整作品，再次预览熨烫效果。
+
+29
+00:02:27,080 --> 00:02:29,840
+Order copies opens the physical quote. Download its production brief.
+点击订购实体作品查看报价，也可以下载制作说明。
+
+30
+00:02:29,840 --> 00:02:33,760
+Choose two physical copies and review the S$43.12 test total.
+选择两份实体拼豆，查看 S$43.12 的测试总价。
+
+31
+00:02:33,760 --> 00:02:36,840
+Enter the recipient’s address. Singapore delivery is S$4.
+填写收件地址，新加坡配送费为 S$4。
+
+32
+00:02:36,840 --> 00:02:44,280
+Select Card and complete the payment with a Stripe test card.
+选择银行卡，用 Stripe 测试卡完成付款。
+
+33
+00:02:44,280 --> 00:02:48,960
+The confirmed receipt shows both copies and the S$43.12 test total.
+付款确认后，回执显示两份拼豆及 S$43.12 的测试总额。

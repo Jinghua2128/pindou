@@ -1,5 +1,7 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useI18n } from "@/hooks/useI18n";
+
+import { useMemo, useRef, useState } from "react";
 import {
   Flame,
   Sprout,
@@ -9,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { usePlay } from "@/stores/play";
 import { useEditor } from "@/stores/editor";
 import { COLORS, COLOR_MAP } from "@/lib/colors";
 import { billOfMaterials, structuralCheck } from "@/lib/grid";
@@ -23,7 +26,10 @@ export function Palette({
   onFuse: () => void;
   onReal: () => void;
 }) {
+  const { tr } = useI18n();
+  const physical = useEditor((s) => s.placement === "interactive");
   const dragBead = useBeadDrag();
+  const paletteToggle = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState("Colors"),
     [expanded, setExpanded] = useState(false),
     [all, setAll] = useState(false);
@@ -43,14 +49,23 @@ export function Palette({
   const swatch = (id: string, small = false) => (
     <button
       key={id}
-      title={`${COLOR_MAP[id].name} · ${COLOR_MAP[id].sku}`}
-      aria-label={`Select ${COLOR_MAP[id].name}`}
+      title={`${tr(COLOR_MAP[id].name)} · ${COLOR_MAP[id].sku}`}
+      aria-label={tr("Select {0}", { 0: tr(COLOR_MAP[id].name) })}
       aria-pressed={color === id}
       className={`swatch ${small ? "small" : ""} ${color === id ? "selected" : ""}`}
-      onPointerDown={(e) => dragBead(e, id)}
+      onPointerDown={(e) => !physical && dragBead(e, id)}
       onClick={(e) => {
         setColor(id);
+        if (physical) usePlay.getState().stockColor(id);
         animatePress(e.currentTarget.querySelector("span")!);
+        if (window.matchMedia("(max-width: 1023px)").matches) {
+          setExpanded(false);
+          paletteToggle.current?.focus({ preventScroll: true });
+          document.querySelector(".craft-table")?.scrollIntoView({
+            block: "start",
+            behavior: "instant",
+          });
+        }
       }}
     >
       <span
@@ -62,22 +77,25 @@ export function Palette({
   return (
     <aside className={`palette-panel ${expanded ? "expanded" : ""}`}>
       <button
+        ref={paletteToggle}
         className="mobile-palette-toggle"
+        aria-label={tr("Colors & details")}
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
         <PaletteIcon size={19} />
-        <span>Colors & details</span>
+        <span>{tr("Colors")}</span>
         <span
           className="mobile-selected"
           style={{ background: selected.hex }}
         />
-        {expanded ? <X size={18} /> : <span>{selected.name}</span>}
+        {expanded ? <X size={18} /> : <span>{tr(selected.name)}</span>}
       </button>
       <div className="palette-content">
         <div
           className="panel-tabs"
           role="tablist"
-          aria-label="Project inspector"
+          aria-label={tr("Project inspector")}
         >
           {["Colors", "Template", "Stats"].map((t) => (
             <button
@@ -87,7 +105,7 @@ export function Palette({
               className={tab === t ? "active" : ""}
               onClick={() => setTab(t)}
             >
-              {t}
+              {tr(t)}
             </button>
           ))}
         </div>
@@ -102,11 +120,8 @@ export function Palette({
                   }
                 />
                 <div>
-                  <strong>{selected.name}</strong>
-                  <span>
-                    {selected.hex.toUpperCase()} <small>· {selected.sku}</small>
-                  </span>
-                  <p>Pick a color, or drag a bead to the board.</p>
+                  <strong>{tr(selected.name)}</strong>
+                  <span>{selected.sku}</span>
                 </div>
               </div>
               <div className="swatch-grid">
@@ -116,44 +131,47 @@ export function Palette({
                 className="text-button more-colors"
                 onClick={() => setAll(!all)}
               >
-                {all ? "Show fewer colors" : "All 36 colors"}{" "}
+                {all ? tr("Show fewer colors") : tr("All 36 colors")}{" "}
                 <ArrowRight size={14} />
               </button>
               <div className="project-colors">
                 <div className="section-label">
-                  Project colors <span>({bom.length})</span>
+                  {tr("Project colors ")}
+                  <span>({bom.length})</span>
                 </div>
                 <div className="color-row">
                   {bom.length ? (
                     bom.slice(0, 7).map((row) => swatch(row.colorId, true))
                   ) : (
                     <span className="muted small-copy">
-                      Your palette starts with your first bead.
+                      {tr("Your palette starts with your first bead.")}
                     </span>
                   )}
                 </div>
               </div>
-              <div className="recent-colors">
-                <div className="section-label">Recently used</div>
-                <div className="color-row">
-                  {recent.slice(0, 6).map((id) => swatch(id, true))}
+              {recent.length > 0 && (
+                <div className="recent-colors">
+                  <div className="section-label">{tr("Recently used")}</div>
+                  <div className="color-row">
+                    {recent.slice(0, 6).map((id) => swatch(id, true))}
+                  </div>
                 </div>
-              </div>
+              )}
             </>
           ) : tab === "Stats" ? (
             <>
               <div className="stats-heading">
                 <strong>{count.toLocaleString()}</strong>
-                <span>little beads. One big idea.</span>
+                <span>{tr("beads")}</span>
               </div>
               <div className="stat-row">
-                <span>Board size</span>
+                <span>{tr("Board size")}</span>
                 <strong>
                   {project.width} × {project.height}
                 </strong>
               </div>
               <div className="stat-row">
-                <span>Colors used</span>
+                <span>{tr("Colors used")}</span>
                 <strong>{bom.length}</strong>
               </div>
               <div className="bom-list">
@@ -161,7 +179,7 @@ export function Palette({
                   <div className="bom-row" key={row.colorId}>
                     <i style={{ background: COLOR_MAP[row.colorId].hex }} />
                     <span>
-                      {COLOR_MAP[row.colorId].name}
+                      {tr(COLOR_MAP[row.colorId].name)}
                       <small>{COLOR_MAP[row.colorId].sku}</small>
                     </span>
                     <strong>{row.quantity}</strong>
@@ -178,14 +196,15 @@ export function Palette({
                         project.height,
                       ).groups.length
                     }{" "}
-                    connected section(s). Each separate section would be made
-                    individually.
+                    {tr(
+                      "connected section(s). Each separate section would be made individually.",
+                    )}
                   </p>
                   <button
                     className="secondary full"
                     onClick={() => exportBOM(project)}
                   >
-                    Export material list
+                    {tr("Export material list")}
                   </button>
                 </>
               ) : null}
@@ -193,13 +212,13 @@ export function Palette({
           ) : (
             <div className="template-info">
               <Sprout size={30} />
-              <h3>{preset?.name || "Room for your imagination."}</h3>
+              <h3>{preset ? tr(preset.name) : tr("No template")}</h3>
               <p>
                 {guide
-                  ? "Follow the faint beads. Match the color to bring your design to life."
+                  ? tr("Match the faint beads to follow the pattern.")
                   : preset
-                    ? "This template is yours to remix. Try a different color, add a detail, or make it completely your own."
-                    : "Every great idea starts with one little bead. Or find a pattern to get you going."}
+                    ? tr("Edit any bead to make it yours.")
+                    : tr("Choose a template to start with a pattern.")}
               </p>
               {guide ? (
                 <>
@@ -209,46 +228,43 @@ export function Palette({
                     />
                   </div>
                   <strong>
-                    {done} / {goal} beads matched
+                    {done} / {goal}
+                    {tr(" beads matched")}
                   </strong>
                   <p>
                     {goal && done === goal
-                      ? "You did it! Ready for the finishing touch?"
-                      : `${Math.round(goal ? (done / goal) * 100 : 0)}% complete`}
+                      ? tr("You did it! Ready for the finishing touch?")
+                      : tr("{0}% complete", {
+                          0: Math.round(goal ? (done / goal) * 100 : 0),
+                        })}
                   </p>
                 </>
               ) : null}
               <Link className="secondary full" href="/presets">
-                Explore templates <ArrowRight size={16} />
+                {tr("Explore templates ")}
+                <ArrowRight size={16} />
               </Link>
             </div>
           )}
         </div>
-        <div className="fuse-card">
-          <div>
-            <Sprout size={21} />
-            <strong>
-              {fused
-                ? "Ready for the real world."
-                : "Made to leave the screen."}
-            </strong>
-          </div>
-          <p>
-            {fused
-              ? "Your tiny masterpiece, finished."
-              : "Turn your design into something real with fuse beads."}
-          </p>
+        <div className={`fuse-card ${fused ? "finished" : ""}`}>
+          {fused && (
+            <p>
+              {tr(
+                "Digital fusion preview. Physical copies are a separate purchase.",
+              )}
+            </p>
+          )}
           <button
             className="primary full"
+            aria-label={
+              fused ? tr("Order physical copies") : tr("Fuse creation")
+            }
             disabled={!count || fusing}
             onClick={fused ? onReal : onFuse}
           >
             {fused ? <Check size={17} /> : <Flame size={17} />}{" "}
-            {fusing
-              ? "A little warmth…"
-              : fused
-                ? "Make it real"
-                : "Fuse creation"}
+            {fusing ? tr("Fusing…") : fused ? tr("Order copies") : tr("Fuse")}
             {fused ? <ArrowRight size={16} /> : null}
           </button>
         </div>
