@@ -119,10 +119,12 @@ export function useEditorLifecycle(projectId?: string, shared = false) {
     };
     let previous: Tool | null = null;
     const down = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
       if (
-        (e.target as HTMLElement)?.closest(
-          "input,textarea,select,[contenteditable],dialog",
-        )
+        target?.closest(
+          "input,textarea,select,[contenteditable],dialog,[popover]",
+        ) ||
+        (e.key === " " && target?.closest("button,a"))
       )
         return;
       const s = useEditor.getState();

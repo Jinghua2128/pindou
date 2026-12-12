@@ -100,7 +100,7 @@ export function PlayTable({ shared }: { shared: boolean }) {
           tr(notice) ||
           (placement === "interactive"
             ? tr("Take a bead from a box, then tap a peg.")
-            : tr("Click or drag to paint."))
+            : tr("Tap or drag to paint."))
         )}
       </div>
       <div className="box-actions">

@@ -372,11 +372,40 @@ function LooseBead({
       <Html center position={[0, 0.6, 0]} zIndexRange={[3, 2]}>
         <button
           className="loose-bead"
+          data-loose-id={toy.id}
           hidden={held}
           title={tr("Pick up spilled {0} bead", { 0: name })}
           aria-label={tr("Pick up spilled {0} bead", { 0: name })}
           disabled={held || fused}
-          onPointerDown={(e) => take(toy, e)}
+          onPointerDown={(e) => {
+            if (e.pointerType !== "touch") return take(toy, e);
+            // Nearby 44px touch targets can intersect. Pick the closest bead under the finger.
+            const hits = document.elementsFromPoint(e.clientX, e.clientY);
+            let nearest = toy;
+            let distance = Infinity;
+            for (const hit of hits) {
+              if (
+                !(hit instanceof HTMLButtonElement) ||
+                !hit.dataset.looseId ||
+                hit.disabled
+              )
+                continue;
+              const bounds = hit.getBoundingClientRect();
+              const d = Math.hypot(
+                e.clientX - bounds.x - bounds.width / 2,
+                e.clientY - bounds.y - bounds.height / 2,
+              );
+              if (d >= distance) continue;
+              const candidate = usePlay
+                .getState()
+                .toys.find((item) => item.id === hit.dataset.looseId);
+              if (candidate) {
+                nearest = candidate;
+                distance = d;
+              }
+            }
+            take(nearest, e);
+          }}
           onClick={(e) => {
             if (!e.detail) take(toy);
           }}

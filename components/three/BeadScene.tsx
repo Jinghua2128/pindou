@@ -1,7 +1,14 @@
 "use client";
 /* Three.js objects are intentionally mutated in the render loop, outside React state. */
 /* eslint-disable react-hooks/immutability */
-import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Canvas,
   useFrame,
@@ -339,6 +346,7 @@ function CameraRig() {
     invalidate();
   }, [zoom, view, invalidate]);
   useFrame(() => {
+    if (!moving.current && !zooming.current) return;
     const factor = motion === "full" ? 0.14 : 1;
     if (moving.current) {
       camera.position.lerp(view.position, factor);
@@ -352,11 +360,10 @@ function CameraRig() {
       if (Math.abs(camera.zoom - goalZoom.current) < 0.001)
         zooming.current = false;
     }
-    if (moving.current || zooming.current) {
-      controls.current?.update();
-      invalidate();
-    }
-  });
+    controls.current?.update();
+    if (moving.current || zooming.current) invalidate();
+    // Project the HTML grips and peer labels with this frame's camera.
+  }, -0.5);
   return (
     <OrbitControls
       enabled={!movingBox}
@@ -388,7 +395,12 @@ function CameraRig() {
         RIGHT: undefined,
       }}
       touches={{
-        ONE: tool === "hand" ? THREE.TOUCH.PAN : undefined,
+        ONE:
+          tool === "hand"
+            ? mode === "3d"
+              ? THREE.TOUCH.ROTATE
+              : THREE.TOUCH.PAN
+            : undefined,
         TWO: THREE.TOUCH.DOLLY_PAN,
       }}
     />
@@ -658,7 +670,8 @@ function SharedPlayInteraction() {
       } else move(e);
     };
     const leave = (e: PointerEvent) => {
-      if (!e.relatedTarget) {
+      // A lifted finger has no hover target. Keep its last table position for peers.
+      if (!e.relatedTarget && e.pointerType !== "touch") {
         usePlay.setState({ hover: null, position: null });
         if (preview.current) preview.current.visible = false;
         invalidate();
@@ -802,6 +815,9 @@ function PeerCursor({
 const BeadScene = memo(function BeadScene() {
   const { tr } = useI18n();
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [compact] = useState(
+    () => window.matchMedia("(pointer: coarse), (max-width: 1024px)").matches,
+  );
   useEffect(() => {
     canvas.current?.setAttribute(
       "aria-label",
@@ -815,7 +831,7 @@ const BeadScene = memo(function BeadScene() {
       orthographic
       camera={{ position: [11, 55, 38], zoom: 15, near: 0.1, far: 300 }}
       shadows
-      dpr={[1, 1.6]}
+      dpr={[1, compact ? 1.25 : 1.6]}
       frameloop="demand"
       gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
       fallback={
@@ -832,7 +848,7 @@ const BeadScene = memo(function BeadScene() {
         position={[-18, 38, -12]}
         intensity={2.1}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={compact ? [1024, 1024] : [2048, 2048]}
         shadow-camera-left={-38}
         shadow-camera-right={38}
         shadow-camera-top={38}

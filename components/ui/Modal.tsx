@@ -17,9 +17,22 @@ export function Modal({
   const { tr } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const el = ref.current;
-    el?.showModal();
-    return () => el?.close();
+    const el = ref.current!;
+    const viewport = window.visualViewport;
+    function fitViewport() {
+      if (!viewport) return;
+      el.style.setProperty("--visible-height", `${viewport.height}px`);
+      el.style.setProperty("--visible-top", `${viewport.offsetTop}px`);
+    }
+    fitViewport();
+    el.showModal();
+    viewport?.addEventListener("resize", fitViewport);
+    viewport?.addEventListener("scroll", fitViewport);
+    return () => {
+      viewport?.removeEventListener("resize", fitViewport);
+      viewport?.removeEventListener("scroll", fitViewport);
+      el.close();
+    };
   }, []);
   return (
     <dialog

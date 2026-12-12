@@ -13,8 +13,12 @@ export async function POST(request: Request) {
         ? configuredUrl
         : request.url,
     );
-    // A localhost link cannot open on a friend's device. Offer this host's LAN address.
-    if (["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
+    // Loopback and wildcard listen addresses cannot take a friend to this device.
+    if (
+      ["localhost", "127.0.0.1", "[::1]", "0.0.0.0", "[::]"].includes(
+        url.hostname,
+      )
+    ) {
       const lan = Object.values(networkInterfaces())
         .flat()
         .find(
@@ -24,7 +28,7 @@ export async function POST(request: Request) {
             n.family === "IPv4" &&
             /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address),
         );
-      if (lan) url.hostname = lan.address;
+      url.hostname = lan?.address ?? "localhost";
     }
     url.pathname = `/room/${id}`;
     url.search = "";

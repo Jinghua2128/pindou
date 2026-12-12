@@ -221,14 +221,16 @@ export function OrderPreview({ onClose }: { onClose: () => void }) {
               )}
             </p>
           )}
-          <button
-            className="primary full"
-            onClick={() => void checkout()}
-            disabled={busy || !config?.enabled || !quote}
-          >
-            {tr(busy ? "Opening checkout…" : "Continue to test checkout")}
-            <ArrowRight size={16} />
-          </button>
+          <div className="order-checkout">
+            <button
+              className="primary full"
+              onClick={() => void checkout()}
+              disabled={busy || !config?.enabled || !quote}
+            >
+              {tr(busy ? "Opening checkout…" : "Continue to test checkout")}
+              <ArrowRight size={16} />
+            </button>
+          </div>
           <button
             className="secondary full"
             onClick={() =>

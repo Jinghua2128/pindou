@@ -242,17 +242,19 @@ test("responsive controls fit without overflow or covering the artwork", async (
           rect(".zoom-controls"),
         ),
         toolsOverflow: rail.scrollWidth > rail.clientWidth,
-        clippedTools: [...rail.querySelectorAll("button")].some((button) => {
-          const tool = button.getBoundingClientRect();
-          const bounds = rail.getBoundingClientRect();
-          return (
-            innerWidth < 768 &&
-            (tool.top < bounds.top ||
-              tool.bottom > bounds.bottom ||
-              tool.left < bounds.left ||
-              tool.right > bounds.right)
-          );
-        }),
+        clippedTools: [...rail.querySelectorAll(".tool-button")].some(
+          (button) => {
+            const tool = button.getBoundingClientRect();
+            const bounds = rail.getBoundingClientRect();
+            return (
+              innerWidth < 768 &&
+              (tool.top < bounds.top ||
+                tool.bottom > bounds.bottom ||
+                tool.left < bounds.left ||
+                tool.right > bounds.right)
+            );
+          },
+        ),
       };
     });
     expect(layout.canvasHeight).toBeGreaterThan(200);

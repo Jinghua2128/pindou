@@ -3,9 +3,9 @@ import { useI18n } from "@/hooks/useI18n";
 
 /* eslint-disable react-hooks/set-state-in-effect -- Hydrate room entry from this tab's session storage. */
 import { newId } from "@/lib/id";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Users, Radio, LogOut } from "lucide-react";
+import { Check, Copy, Users, Radio, LogOut, Share2 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { useEditor } from "@/stores/editor";
 import { usePlay } from "@/stores/play";
@@ -27,6 +27,7 @@ function recall(key: string) {
 export function CoopControls({ roomId }: { roomId?: string }) {
   const { tr } = useI18n();
   const router = useRouter();
+  const linkField = useRef<HTMLInputElement>(null);
   const [dialog, setDialog] = useState<
     "create" | "invite" | "join" | "enter" | null
   >(null);
@@ -118,11 +119,24 @@ export function CoopControls({ roomId }: { roomId?: string }) {
     }
   }
   async function copy() {
+    setError("");
     try {
       await navigator.clipboard.writeText(invite);
       setCopied(true);
     } catch {
-      setError("Select the invitation link and copy it.");
+      // The async clipboard is unavailable on ordinary HTTP LAN invitations.
+      linkField.current?.focus();
+      linkField.current?.select();
+      if (document.execCommand("copy")) setCopied(true);
+      else setError("Select the invitation link and copy it.");
+    }
+  }
+  async function share() {
+    setError("");
+    try {
+      await navigator.share({ title: "PinDou", url: invite });
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) await copy();
     }
   }
   function leave() {
@@ -240,7 +254,6 @@ export function CoopControls({ roomId }: { roomId?: string }) {
                   ? tr("Your name at the table")
                   : tr("Your name")}
                 <input
-                  autoFocus
                   maxLength={24}
                   placeholder={tr("Little maker")}
                   value={name}
@@ -279,6 +292,7 @@ export function CoopControls({ roomId }: { roomId?: string }) {
               <label>
                 {tr("Invitation link")}
                 <input
+                  ref={linkField}
                   aria-label={tr("Invitation link")}
                   readOnly={dialog === "invite"}
                   value={invite}
@@ -291,10 +305,17 @@ export function CoopControls({ roomId }: { roomId?: string }) {
               </label>
             )}
             {dialog === "invite" && (
-              <button className="primary" onClick={copy}>
-                {copied ? <Check size={17} /> : <Copy size={17} />}{" "}
-                {copied ? tr("Link copied") : tr("Copy invitation")}
-              </button>
+              <div className="invite-actions">
+                {typeof navigator.share === "function" && (
+                  <button className="secondary" onClick={share}>
+                    <Share2 size={17} /> {tr("Share invitation")}
+                  </button>
+                )}
+                <button className="primary" onClick={copy} aria-live="polite">
+                  {copied ? <Check size={17} /> : <Copy size={17} />}{" "}
+                  {copied ? tr("Link copied") : tr("Copy invitation")}
+                </button>
+              </div>
             )}
             {dialog === "join" && (
               <button

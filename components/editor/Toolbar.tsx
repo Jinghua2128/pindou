@@ -1,7 +1,9 @@
 "use client";
+import { useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
 
 import {
+  ChevronDown,
   Pencil,
   Grab,
   Eraser,
@@ -35,13 +37,26 @@ const tools: {
 ];
 export function Toolbar({ onClear }: { onClear: () => void }) {
   const { tr } = useI18n();
+  const [expanded, setExpanded] = useState(false);
   const physical = useEditor((s) => s.placement === "interactive");
   const tool = useEditor((s) => s.tool),
     setTool = useEditor((s) => s.setTool),
     mirror = useEditor((s) => s.mirror),
     fused = useEditor((s) => s.fused);
   return (
-    <div className="tool-rail" aria-label={tr("Drawing tools")}>
+    <div
+      className={`tool-rail ${expanded ? "tools-open" : ""}`}
+      aria-label={tr("Drawing tools")}
+    >
+      <button
+        className="tool-picker"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <span>{tr("Drawing tools")}</span>
+        <strong>{tr(tools.find((item) => item.id === tool)!.label)}</strong>
+        <ChevronDown size={16} />
+      </button>
       {tools
         .filter((t) => !physical || interactiveTools.has(t.id))
         .map(({ id, label, shortcut, icon: Icon }) => (
@@ -54,6 +69,7 @@ export function Toolbar({ onClear }: { onClear: () => void }) {
             disabled={fused && id !== "hand"}
             onClick={(e) => {
               setTool(id);
+              setExpanded(false);
               animatePress(e.currentTarget);
             }}
           >

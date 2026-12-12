@@ -224,7 +224,7 @@ export function Studio({
       </>
     );
   return (
-    <div ref={root}>
+    <div ref={root} className="studio-page">
       <Header onSettings={() => setDialog("settings")} />
       <main className="studio-main">
         <div className="studio-intro">
